@@ -1,0 +1,1395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · 调教台</title>
+<link rel="stylesheet" href="/assets/common.css" />
+<style>
+  :root { --bg:#04121f; --card:rgba(10,36,58,.9); --line:rgba(120,210,255,.18); --text:#e6f8ff; --dim:#a9cfe4; --cyan:#57d6ff; --ok:#7ff0c0; --bad:#ffb3c0; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:var(--text);
+    background: radial-gradient(1200px 700px at 10% -10%, #0d3f63, transparent 60%), linear-gradient(180deg,#041625,#02101d); min-height:100dvh; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; max-width:1000px; margin:0 auto 16px; }
+  header h1 { margin:0; font-size:20px; }
+  header small { color:var(--dim); font-size:12px; }
+  header .spacer { flex:1; }
+  a { color:var(--cyan); }
+  main { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+  .card h2 { margin:0 0 12px; font-size:15px; color:var(--cyan); font-weight:600; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--dim); }
+  input[type=text], input[type=number], select, textarea { font-family:inherit; font-size:13.5px; color:var(--text); background:rgba(2,14,26,.75); border:1px solid var(--line); border-radius:10px; padding:9px 11px; outline:none; }
+  textarea { min-height:76px; resize:vertical; line-height:1.6; }
+  input:focus, select:focus, textarea:focus { border-color:rgba(87,214,255,.55); }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .row label.chk { flex-direction:row; align-items:center; gap:8px; color:var(--text); font-size:13.5px; }
+  input[type=checkbox] { width:16px; height:16px; accent-color:#57d6ff; }
+  .hint { color:var(--dim); font-size:12px; line-height:1.6; margin:2px 0 0; }
+  button { font-family:inherit; font-size:13.5px; color:var(--text); background:rgba(87,214,255,.14); border:1px solid var(--line); border-radius:10px; padding:10px 16px; cursor:pointer; }
+  button:hover { background:rgba(87,214,255,.24); }
+  button.primary { background:rgba(87,214,255,.32); border-color:rgba(87,214,255,.5); }
+  button.danger { color:var(--bad); border-color:rgba(255,179,192,.35); background:rgba(255,120,140,.12); }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(10px); background:rgba(10,40,64,.96); border:1px solid var(--line); border-radius:12px; padding:10px 18px; font-size:13.5px; opacity:0; transition:.25s; pointer-events:none; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  input[type=range] { width:100%; accent-color:#57d6ff; }
+  .val { color:var(--cyan); font-variant-numeric:tabular-nums; }
+  /* 她的一天：24 小时比例色带 + 现在指针 */
+  .life-axis { position:relative; margin:6px 0 2px; }
+  .life-axis-bars { display:flex; height:14px; border-radius:7px; overflow:hidden; border:1px solid var(--line); background:rgba(2,14,26,.6); }
+  .life-axis-bars > div { height:100%; }
+  .life-sleep { background:#4a6fa5; }
+  .life-hard  { background:#c96a7a; }
+  .life-busy  { background:#c9a24a; }
+  .life-free  { background:#4aa88a; }
+  .life-now { position:absolute; top:-4px; bottom:-4px; width:2px; background:#fff; box-shadow:0 0 6px rgba(255,255,255,.8); }
+  .life-now span { position:absolute; top:-18px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:10px; color:#fff; background:rgba(10,40,64,.95); border:1px solid var(--line); border-radius:6px; padding:1px 5px; }
+  .life-axis-scale { display:flex; justify-content:space-between; font-size:10px; color:var(--dim); opacity:.75; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .life-row { display:flex; gap:10px; align-items:baseline; font-size:13px; padding:3px 0; border-bottom:1px dashed rgba(120,210,255,.08); }
+  .life-row.is-now { background:rgba(87,214,255,.08); border-radius:6px; }
+  .life-clock { width:104px; flex:none; opacity:.85; font-variant-numeric:tabular-nums; }
+  .life-dur { width:52px; flex:none; opacity:.45; font-size:11px; text-align:right; }
+</style>
+</head>
+<body>
+<div class="page-head" style="--wbnav-w:1000px">
+  <h1>🧠 鲸鲸调教台</h1>
+  <small>改完点保存，立刻生效、重启也保留</small>
+</div>
+
+<nav class="wbnav" style="--wbnav-w:1000px">
+  <a class="nav-brand" href="/"><img src="/assets/avatar.jpg" alt="鲸鲸" />对话</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/profiles">档案 · 记忆</a>
+  <a class="nav-item" href="/accounts">账号</a>
+  <a class="nav-item on" href="/persona">调教</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/stickers">表情</a>
+  <a class="nav-item" href="/tts">语音</a>
+  <a class="nav-item" href="/friends">好友</a>
+  <a class="nav-item" href="/moments">朋友圈</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/models">能力中心</a>
+
+  <a class="nav-item" href="/debug">控制台</a>
+</nav>
+
+<main>
+  <div class="card">
+    <h2>基本设定（她是谁）</h2>
+    <div class="grid2">
+      <label>名字 <input type="text" id="name" maxlength="40" /></label>
+      <label>年龄 <input type="number" id="age" min="1" max="120" /></label>
+      <label>职业 / 身份 <input type="text" id="job" maxlength="80" /></label>
+    </div>
+    <label style="margin-top:12px">外形 <textarea id="appearance" maxlength="400"></textarea></label>
+    <label style="margin-top:12px">性格 <textarea id="personality" maxlength="500"></textarea></label>
+    <label style="margin-top:12px">背景 / 来历 <textarea id="background" maxlength="500"></textarea></label>
+    <div class="grid2" style="margin-top:12px">
+      <label>你怎么称呼主人 <input type="text" id="ownerCall" maxlength="20" placeholder="主人 / 老板 / 哥" /></label>
+      <label>主人和你的关系 <input type="text" id="masterRelation" maxlength="120" placeholder="例如：认识十年的朋友 / 恋人" /></label>
+    </div>
+    <p class="hint">这里写什么，她就照着演什么；改完保存后下一条消息就生效。</p>
+  </div>
+
+  <div class="card">
+    <h2>她的照片（三张参考照）</h2>
+    <p class="hint">
+      上传「小时候 → 少女时期 → 现在」三张照片。<b>火山方舟 Seedream</b> 会把这三张直接当参考图，生成的脸才是同一个人；
+      通义万相只吃文字，就靠下面每张的「长相描述」保持一致。照片只存在本机 <code>data/persona/refs/</code>，不会上传到别处（调用图片模型时除外）。
+    </p>
+    <div class="grid2" id="refSlots" style="margin-top:12px"></div>
+    <p class="hint" id="refsHint">正在读取…</p>
+    <h3 style="margin:18px 0 0;font-size:14px">用哪个模型画（决定画面的模型）</h3>
+    <p class="hint">
+      以前这里只有一行只读文字，换模型得去控制台改 <code>image.provider</code>／<code>image.model</code>，小白根本找不到。
+      现在直接在这里选：<b>换完立刻对下一次生成生效</b>，不用重启。<br />
+      想连号角/开场白/参考图一起配、或者要给别家的 Key，去
+      <a href="/models" target="_blank" rel="noopener noreferrer">能力中心</a>（一家 Key 五项功能共用，改这里和改那里是同一份配置）。
+    </p>
+    <div class="grid2" style="margin-top:8px">
+      <label>画图服务商
+        <select id="imgProvider">
+          <option value="dashscope">通义万相（阿里云 DashScope）</option>
+          <option value="ark">火山方舟 Seedream（会真的参考人物照 + 场景照）</option>
+          <option value="openai">OpenAI（gpt-image-1）</option>
+        </select>
+      </label>
+      <label>文生图模型名
+        <input type="text" id="imgModel" maxlength="80" list="imgModelList" placeholder="留空 = 用这家默认" />
+        <datalist id="imgModelList"></datalist>
+      </label>
+      <label>图生图模型名（万相专用）
+        <input type="text" id="imgI2iModel" maxlength="80" list="imgI2iList" placeholder="wan2.5-i2i-preview" />
+        <datalist id="imgI2iList"></datalist>
+      </label>
+      <label>画面尺寸 <select id="imgSize" aria-label="画面尺寸（只能从这几档里选）"></select></label>
+    </div>
+    <div class="actions" style="margin-top:8px">
+      <button class="primary" id="btnImgModel" type="button">保存模型设置</button>
+      <span class="hint" id="imgModelMsg"></span>
+    </div>
+    <p class="hint" id="imgModelHint"></p>
+    <div class="grid2" style="margin-top:12px">
+      <label>生成前缀词（画风等） <textarea id="imgPrefix" maxlength="2000" style="min-height:52px" placeholder="例：日系动漫插画，赛璐璐上色，清晰线稿"></textarea></label>
+      <label>生成后缀词（画质 / 禁项） <textarea id="imgSuffix" maxlength="2000" style="min-height:52px" placeholder="例：高清细节，柔和光线，无文字水印"></textarea></label>
+    </div>
+    <div class="actions" style="margin-top:8px">
+      <button class="primary" id="btnAffix" type="button">保存前后缀</button>
+      <span class="hint" id="affixMsg"></span>
+    </div>
+    <p class="hint">生成时自动套在画面描述两端；描述里已经写了同样的词就不重复。微信里说「不用参考图」可以单条跳过参考照，说「照着我的照片」强制用。</p>
+    <h3 style="margin:16px 0 0;font-size:14px">她常去的场景</h3>
+    <p class="hint">
+      她自己平时待的几个地方，<b>一个地方传一张图</b>（她的房间、厨房、画室、常去的便利店…）。
+      画图时如果她正在做的事或你的指令提到其中一个，就参考这张图，画面地点落在那里；
+      你说「看看你在干什么」时，也会按这里挑一个具体房间。可以自己加、也可以删掉不用的。
+    </p>
+    <div id="scenesBox" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="sceneNew" placeholder="场景叫什么？比如：飘窗 / 后院 / 常去的便利店" style="flex:1;min-width:200px" maxlength="20" />
+      <label style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:13.5px;color:var(--text);background:rgba(87,214,255,.14);border:1px solid var(--line);border-radius:10px;padding:10px 16px">
+        选一张图
+        <input type="file" id="sceneFile" accept="image/*" style="display:none" />
+      </label>
+      <button id="btnSceneDefault" type="button">只留默认名字</button>
+    </div>
+    <p class="hint" id="scenesMsg"></p>
+
+    <!-- 2026-12-11「她常穿的衣服」：导入图片 = 她以后就穿这套画 -->
+    <h3 style="margin:18px 0 0;font-size:14px">她常穿的衣服</h3>
+    <p class="hint">
+      一套衣服传<b>一张图</b>（她穿这套的样子，或单拍衣服都行）。画图时会把这张图当服装参考，
+      同一件衣服就<b>每次都长一个样</b>，不再永远只有默认那套女仆装。<br />
+      点「今天穿」把它设成默认；也可以微信里说「今天穿蓝色毛衣」换上，或「穿毛衣画一张你在海边」当场穿着画。
+      衣服图存在本机 <code>data/persona/wardrobe/</code>。
+    </p>
+    <div id="wardrobeBox" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="wardrobeNew" placeholder="衣服名字（如：蓝色毛衣）" title="这套衣服叫什么？比如：蓝色毛衣 / 女仆装 / 连帽卫衣。名字就是微信里喊它用的词。" style="flex:1;min-width:200px" maxlength="20" />
+      <input type="text" id="wardrobeTags" placeholder="别名（逗号隔开）" title="别名（逗号隔开，方便微信喊）：比如 毛衣,针织,蓝色。说「今天穿毛衣」也能认出来。" style="flex:1;min-width:200px" maxlength="80" />
+      <label style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:13.5px;color:var(--text);background:rgba(87,214,255,.14);border:1px solid var(--line);border-radius:10px;padding:10px 16px">
+        选一张衣服图
+        <input type="file" id="wardrobeFile" accept="image/*" style="display:none" />
+      </label>
+      <button id="btnWardrobeClear" type="button">清空全部</button>
+    </div>
+    <p class="hint" id="wardrobeMsg"></p>
+
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="drawPrompt" placeholder="试一张：你在海边回头笑" title="试一张：你在海边回头笑 / 小时候坐在院子里吃西瓜 / 穿毛衣在图书馆看书" style="flex:1;min-width:240px" />
+      <select id="drawShot" title="拍摄感：决定画面是她的脸、她眼里的画面，还是普通出镜">
+        <option value="">自动判断</option>
+        <option value="pov">第一人称 POV（她眼里的画面，不露脸）</option>
+        <option value="selfie">自拍（要她的脸）</option>
+        <option value="subject">普通出镜</option>
+      </select>
+      <select id="drawOutfit" title="这次让她穿哪套衣服（默认跟着「今天穿」走）">
+        <option value="">衣服跟着「今天穿」走</option>
+      </select>
+      <button id="btnDraw" type="button">画一张看看</button>
+    </div>
+    <p class="hint">画图要用图片模型的 Key（<a href="/debug">控制台 → 模型设置</a> 里配 image.apiKey / moments.imageApiKey）；没配会画不出来。</p>
+    <p class="hint" id="drawMsg"></p>
+    <div id="drawOut"></div>
+    <p class="hint" style="margin-top:14px">最近画过的（默认永久保留，可当表情包也可当日常图片发；下面每张都能改名 / 导出 / 删掉）：</p>
+    <div id="genGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px"></div>
+    <p class="hint" id="galleryMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>她的一天</h2>
+    <p class="hint">按上面的年龄 / 职业 / 身份，让模型自己排一遍：几点起、白天忙什么、闲着会干什么、心情怎么变。改完人设点一下「刷新」，不用先保存。</p>
+    <div class="actions" style="margin-top:8px">
+      <button class="primary" id="btnLife">刷新她的一天</button>
+      <span class="hint" id="lifeMsg"></span>
+    </div>
+    <div id="lifeBody" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h2>说话方式</h2>
+    <div class="grid2">
+      <label>整体语气
+        <select id="preset">
+          <option value="">默认</option>
+          <option value="温柔">温柔</option>
+          <option value="活泼">活泼</option>
+          <option value="可爱">可爱</option>
+          <option value="高冷">高冷</option>
+          <option value="毒舌">毒舌</option>
+          <option value="正经">正经</option>
+          <option value="抽象">抽象</option>
+        </select>
+      </label>
+      <label>颜文字 / emoji 用量
+        <select id="emoji">
+          <option value="关">完全不用</option>
+          <option value="少">很少</option>
+          <option value="正常">正常</option>
+          <option value="多">多用一点</option>
+        </select>
+      </label>
+      <label>私聊回复上限（字） <input type="number" id="privateMaxChars" min="40" max="800" /></label>
+      <label>群聊回复上限（字） <input type="number" id="groupMaxChars" min="20" max="300" /></label>
+    </div>
+    <label style="margin-top:12px">自由描述（优先级最高）<textarea id="text" maxlength="300" placeholder="例如：回复别超过两句，别用省略号，说话直一点"></textarea></label>
+    <label style="margin-top:12px">自定义提示词（替换角色设定，群聊指代和准确回答规则始终保留）<textarea id="customPrompt" maxlength="6000" style="min-height:160px" placeholder="粘贴完整提示词，比如文档里的那套"></textarea></label>
+  </div>
+
+  <div class="card">
+    <h2>人设预设</h2>
+    <p class="hint">包里自带几版通用人设，一个版本一个文件（personas/persona-v1.json…）。导入只改人设，不动模型、Key 和记忆。</p>
+    <div class="row">
+      <select id="presetPick" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #cfd8e3"></select>
+      <button type="button" class="btn" id="presetApply">导入</button>
+    </div>
+    <p class="hint" id="presetMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>上下文 / 记忆长度</h2>
+    <label>私聊上下文：<span class="val" id="htVal">200</span> 条
+      <input type="range" id="historyTurns" min="4" max="400" step="2" />
+    </label>
+    <label style="margin-top:12px">群聊上下文：<span class="val" id="ghtVal">150</span> 条
+      <input type="range" id="groupHistoryTurns" min="2" max="300" step="2" />
+    </label>
+    <p class="hint">这里按消息条数计算，不是问答轮数；条数越多，耗时和模型费用越高。默认私聊 200、群聊 150，上限 400 / 300。</p>
+  </div>
+
+  <div class="card">
+    <h2>人味 / 能力开关</h2>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="emotions" /> 有情绪（会开心、委屈、犯困）</label>
+      <label class="chk"><input type="checkbox" id="proactive" /> 会主动关心 / 找话题</label>
+      <label class="chk"><input type="checkbox" id="opinions" /> 有自己的观点（敢不同意你）</label>
+      <label class="chk"><input type="checkbox" id="links" /> 会读链接</label>
+    </div>
+    <p class="hint">「群聊里要不要主动接话」在聊天页右上角「设置 → 群聊规则」里改，这里不再重复一份（两个地方各存一份会打架）。</p>
+    <label style="margin-top:12px">禁言的群（用顿号或逗号分隔，留空=都不禁言）
+      <input type="text" id="mutedGroups" placeholder="例如：鼠标、某个群" />
+    </label>
+  </div>
+
+  <div class="card">
+    <h2>模型</h2>
+    <p class="hint" id="modelHint">当前服务：-</p>
+    <p class="hint">模型名 / Key / 接口地址统一在聊天页右上角「设置」里改，这里只显示当前生效的值（以前这里也能改，两个地方各存一份，改完经常对不上）。</p>
+  </div>
+
+  <div class="card">
+    <div class="actions">
+      <button class="primary" id="btnSave">保存</button>
+      <button class="danger" id="btnReset">恢复默认</button>
+      <span class="hint" id="saveHint"></span>
+    </div>
+  </div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s);
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function fill(p, llm) {
+  $('name').value = esc(p.name || '');
+  $('age').value = p.age || 23;
+  $('job').value = esc(p.job || '');
+  $('appearance').value = esc(p.appearance || '');
+  $('personality').value = esc(p.personality || '');
+  $('background').value = esc(p.background || '');
+  $('ownerCall').value = esc(p.ownerCall || '');
+  $('masterRelation').value = esc(p.masterRelation || '');
+  $('preset').value = p.preset || '';
+  $('emoji').value = p.emoji || '正常';
+  $('privateMaxChars').value = p.privateMaxChars || 140;
+  $('groupMaxChars').value = p.groupMaxChars || 70;
+  $('text').value = esc(p.text || '');
+  $('historyTurns').value = p.historyTurns || 200;
+  $('groupHistoryTurns').value = p.groupHistoryTurns || 150;
+  $('htVal').textContent = p.historyTurns || 200;
+  $('ghtVal').textContent = p.groupHistoryTurns || 150;
+  $('emotions').checked = p.emotions !== false;
+  $('proactive').checked = p.proactive !== false;
+  $('opinions').checked = p.opinions !== false;
+  $('links').checked = p.links !== false;
+  $('mutedGroups').value = (p.mutedGroups || []).join('、');
+  if (llm) {
+    $('modelHint').textContent = '当前服务：' + (llm.providerLabel || llm.provider || '-') + ' · ' + (llm.model || '');
+  }
+}
+
+/* ---------------- 她的一天 ---------------- */
+
+// life.json 里 from/to 是「从 00:00 起的分钟数」（0、560、600…），不是 HH:MM 字符串。
+// 旧版 fmtClock 直接 String(v).slice(0,5) → 560 显示成「560」，一整列全是数字，看不懂。
+// 这里把三种可能都收进来：分钟数 / 'HH:MM' / 13 位时间戳。
+function toMin(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) {
+    if (v > 1e11) { const d = new Date(v); return d.getHours() * 60 + d.getMinutes(); } // 时间戳
+    return Math.max(0, Math.min(1439, Math.round(v)));
+  }
+  const s = String(v == null ? '' : v).trim();
+  const m = /^(\d{1,2})\s*[:：]\s*(\d{1,2})/.exec(s);
+  if (m) return Math.min(1439, (Number(m[1]) % 24) * 60 + Number(m[2]));
+  return 0;
+}
+function fmtClock(v) {
+  const m = toMin(v);
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+function fmtDur(from, to) {
+  const n = Math.max(0, toMin(to) - toMin(from));
+  const h = Math.floor(n / 60), mi = n % 60;
+  if (h && mi) return h + '小时' + mi + '分';
+  if (h) return h + '小时';
+  return mi + '分';
+}
+function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function kindOf(b) {
+  if (b.sleep) return { label: '睡', cls: 'life-sleep' };
+  if (b.hard) return { label: '忙', cls: 'life-hard' };
+  if (b.busy) return { label: '忙', cls: 'life-busy' };
+  return { label: '闲', cls: 'life-free' };
+}
+
+/** 按比例画的一条 24 小时色带 + 「现在」指针，让时间轴一眼能读出来 */
+function axisHtml(blocks) {
+  const segs = (blocks || []).map((b) => {
+    const from = toMin(b.from), to = Math.max(from + 1, toMin(b.to));
+    const k = kindOf(b);
+    const width = ((to - from) / 1440 * 100).toFixed(3);
+    return `<div class="${k.cls}" style="width:${width}%" title="${fmtClock(from)}–${fmtClock(to)} ${escapeHtml(b.text)}"></div>`;
+  }).join('');
+  const nowPct = (nowMin() / 1440 * 100).toFixed(3);
+  return `<div class="life-axis"><div class="life-axis-bars">${segs}</div>
+    <div class="life-now" style="left:${nowPct}%"><span>现在 ${fmtClock(nowMin())}</span></div></div>
+    <div class="life-axis-scale"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>`;
+}
+
+function renderLife(life, plan) {
+  const box = $('lifeBody');
+  const msg = $('lifeMsg');
+  if (!box) return;
+  if (!plan) {
+    box.innerHTML = '<p class="hint">还没排过：现在用的是内置模板（学生 / 上班族 / 自由职业三套）。点上面的按钮，让模型按她的身份排一份属于她的一天。</p>';
+    if (life && life.hasPlan === false) msg.textContent = '';
+    return;
+  }
+  const when = plan.generatedAt ? new Date(plan.generatedAt) : null;
+  const head = [];
+  if (plan.identity) head.push(`<div style="font-size:14px;margin-bottom:6px">${escapeHtml(plan.identity)}</div>`);
+  if (plan.narrative) head.push(`<p class="hint" style="color:var(--text);opacity:.9">${escapeHtml(plan.narrative)}</p>`);
+  if (when) head.push(`<p class="hint">生成于 ${when.toLocaleString('zh-CN', { hour12: false })}${life && life.stale ? ' · <span style="color:#ffb3c0">人设改过了，建议再刷一次</span>' : ''}</p>`);
+
+  const nMin = nowMin();
+  const rowHtml = (b) => {
+    const k = kindOf(b);
+    const from = toMin(b.from), to = toMin(b.to);
+    const isNow = nMin >= from && nMin < to ? ' is-now' : '';
+    const badge = `<span class="${k.cls}" style="width:22px;text-align:center;border-radius:5px;font-size:11px" title="${k.label}">${k.label}</span>`;
+    return `<div class="life-row${isNow}">
+      <span class="life-clock">${fmtClock(from)}–${fmtClock(to)}</span>
+      ${badge}
+      <span style="flex:1">${escapeHtml(b.text)}</span>
+      <span class="life-dur">${fmtDur(from, to)}</span></div>`;
+  };
+  const weekday = (plan.weekday || []).map(rowHtml).join('');
+  const weekend = (plan.weekend || []).map(rowHtml).join('');
+  const isWeekend = [0, 6].includes(new Date().getDay());
+  const axis = axisHtml(isWeekend ? (plan.weekend || []) : (plan.weekday || []));
+  const idle = (plan.idle || []).length
+    ? `<p class="hint" style="margin-top:10px">闲着会做：${(plan.idle || []).map(escapeHtml).join('、')}</p>` : '';
+  const moods = (plan.moods || []).length
+    ? `<p class="hint">心情：${(plan.moods || []).map((m) => `${fmtClock(m.from)}–${fmtClock(m.to)} ${escapeHtml(m.name)}`).join(' · ')}</p>` : '';
+
+  box.innerHTML = head.join('')
+    + `<div class="hint" style="margin:8px 0 2px">时间轴（${isWeekend ? '周末' : '工作日'} · 按实际时长比例，白线是现在）：</div>`
+    + axis
+    + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:12px">
+        <div><div class="hint" style="margin-bottom:4px">工作日</div>${weekday}</div>
+        <div><div class="hint" style="margin-bottom:4px">周末</div>${weekend}</div>
+      </div>` + idle + moods;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function loadLife(meta) {
+  try {
+    const r = await fetch('/api/life');
+    const d = await r.json();
+    renderLife(meta || null, d.ok ? d.plan : null);
+  } catch { /* ignore */ }
+}
+
+$('btnLife').addEventListener('click', async () => {
+  const btn = $('btnLife');
+  const msg = $('lifeMsg');
+  btn.disabled = true;
+  msg.textContent = '正在让她想这一天…（大概十几秒）';
+  try {
+    const draft = {
+      name: $('name').value,
+      age: Number($('age').value) || 0,
+      job: $('job').value,
+      personality: $('personality').value,
+      background: $('background').value,
+      appearance: $('appearance').value,
+    };
+    const r = await fetch('/api/life/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ draft }),
+    });
+    const d = await r.json();
+    if (d.ok) {
+      renderLife(null, d.plan);
+      msg.textContent = '已刷新 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      toast('她的一天已重排');
+    } else {
+      msg.textContent = '刷新失败：' + (d.error || '未知错误');
+      toast('刷新失败');
+    }
+  } catch (e) {
+    msg.textContent = '刷新失败：' + (e && e.message ? e.message : e);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function load() {
+  const r = await fetch('/api/persona');
+  const d = await r.json();
+  if (d.ok) {
+    fill(d.persona, d.llm);
+    loadLife(d.life);
+  }
+}
+
+async function save() {
+  const body = {
+    name: $('name').value,
+    age: Number($('age').value),
+    job: $('job').value,
+    appearance: $('appearance').value,
+    personality: $('personality').value,
+    background: $('background').value,
+    ownerCall: $('ownerCall').value,
+    masterRelation: $('masterRelation').value,
+    preset: $('preset').value,
+    emoji: $('emoji').value,
+    text: $('text').value,
+    privateMaxChars: Number($('privateMaxChars').value),
+    groupMaxChars: Number($('groupMaxChars').value),
+    historyTurns: Number($('historyTurns').value),
+    groupHistoryTurns: Number($('groupHistoryTurns').value),
+    emotions: $('emotions').checked,
+    proactive: $('proactive').checked,
+    opinions: $('opinions').checked,
+    links: $('links').checked,
+    mutedGroups: $('mutedGroups').value.split(/[、,，\s]+/).map((x) => x.trim()).filter(Boolean),
+  };
+  $('saveHint').textContent = '保存中…';
+  // 2026-11-25 审计修复（F15）：网络挂了/服务没起时别让按钮卡死，兜一层 try/catch
+  try {
+  const r = await fetch('/api/persona', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (d.ok) {
+    fill(d.persona, d.llm);
+    $('saveHint').textContent = '已保存 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    var stale = Boolean(d.life && d.life.stale);
+    if (stale) {
+      $('lifeMsg').textContent = '人设改过了：点一下「刷新她的一天」，她会按新身份重排作息';
+      loadLife();
+    }
+    // 2026-12-14 修复（t2#12）：原来 saveHint「已保存」+ toast「已保存，立即生效」+ 可选的
+    // lifeMsg 三处同时冒出来，同一件事报三遍。saveHint 是常驻状态行已够用；lifeMsg 有更具体的
+    // 下一步提示时不再叠加通用 toast，只在没有 stale 提示时用一次性 toast 确认。
+    if (!stale) toast('已保存，立即生效');
+  } else {
+    $('saveHint').textContent = '保存失败：' + (d.error || '未知错误');
+    toast('保存失败');
+  }
+  } catch (err) {
+    $('saveHint').textContent = '保存失败：' + (err && err.message ? err.message : err);
+    toast('保存失败：服务没响应');
+  }
+}
+
+$('historyTurns').addEventListener('input', (e) => { $('htVal').textContent = e.target.value; });
+$('groupHistoryTurns').addEventListener('input', (e) => { $('ghtVal').textContent = e.target.value; });
+$('btnSave').addEventListener('click', save);
+
+async function loadPresets() {
+  try {
+    const r = await fetch('/api/persona/presets');
+    const d = await r.json();
+    const sel = $('presetPick');
+    sel.innerHTML = '';
+    if (!d.ok || !d.presets.length) {
+      sel.innerHTML = '<option value="">personas/ 里还没有预设</option>';
+      return;
+    }
+    for (const it of d.presets) {
+      const opt = document.createElement('option');
+      opt.value = it.id;
+      opt.textContent = `${it.id}${it.version ? ' (v' + it.version + ')' : ''}${it.name ? ' · ' + it.name : ''}`;
+      sel.appendChild(opt);
+    }
+  } catch {
+    $('presetMsg').textContent = '预设列表读取失败';
+  }
+}
+
+$('presetApply').addEventListener('click', async () => {
+  const id = $('presetPick').value;
+  if (!id) return;
+  if (!confirm('导入这个预设会覆盖当前人设和上下文设置，继续？')) return;
+  $('presetMsg').textContent = '导入中…';
+  const r = await fetch('/api/persona/preset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  const d = await r.json();
+  if (d.ok) {
+    fill(d.persona, d.llm);
+    $('presetMsg').textContent = `已导入 ${d.applied.id}${d.applied.version ? ' v' + d.applied.version : ''}`;
+    toast('人设已导入');
+  } else {
+    $('presetMsg').textContent = '导入失败：' + (d.error || '未知错误');
+  }
+});
+
+loadPresets();
+$('btnReset').addEventListener('click', async () => {
+  if (!confirm('恢复默认？所有自定义（性格、语态、上下文、开关）都会清空。')) return;
+  const r = await fetch('/api/persona', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reset: true }) });
+  const d = await r.json();
+  if (d.ok) { fill(d.persona, d.llm); toast('已恢复默认'); }
+});
+
+/* ---------------- 她的照片（三张参考照 + 试画） ---------------- */
+let REFS = { slots: {}, provider: 'dashscope', keyConfigured: false, mode: 'command', enabled: true };
+
+function refSlotHtml(slot, info) {
+  const label = escapeHtml(info.label || slot);
+  const pic = info.exists
+    ? `<img src="${info.url}" alt="${label}" style="width:100%;height:132px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" />`
+    : `<div style="height:132px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;color:var(--dim);font-size:12px">还没传</div>`;
+  return `<div data-slot="${slot}" style="border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(2,14,26,.35)">
+    <div class="row" style="justify-content:space-between">
+      <b style="font-size:13px">${label}</b>
+      <span class="hint" style="margin:0">${info.exists ? '已上传' : '—'}</span>
+    </div>
+    <div style="margin:8px 0">${pic}</div>
+    <input type="file" accept="image/*" data-ref-file="${slot}" style="display:none" />
+    <div class="row" style="gap:6px">
+      <button type="button" data-ref-pick="${slot}">选择照片</button>
+      <button type="button" data-ref-look="${slot}" ${info.exists ? '' : 'disabled'}>认一下长相</button>
+      <button type="button" data-ref-del="${slot}" ${info.exists ? '' : 'disabled'}>删除</button>
+    </div>
+    <textarea data-ref-desc="${slot}" maxlength="600" placeholder="长相描述：点「认一下长相」自动生成，也可以自己改" style="width:100%;margin-top:8px;min-height:64px">${escapeHtml(info.desc || '')}</textarea>
+  </div>`;
+}
+
+function renderRefs() {
+  $('imgPrefix').value = REFS.promptPrefix || '';
+  $('imgSuffix').value = REFS.promptSuffix || '';
+  // 2026-12-06：模型选择器（用户点名「我需要控制它用什么模型画」）
+  const curProvider = String(REFS.provider || 'dashscope');
+  if ($('imgProvider')) $('imgProvider').value = curProvider;
+  if ($('imgModel')) $('imgModel').value = REFS.model || '';
+  if ($('imgI2iModel')) $('imgI2iModel').value = REFS.i2iModel || '';
+  if ($('imgSize')) $('imgSize').value = REFS.size || '';
+  renderModelHints(curProvider);
+  // 常去的场景是一组图片，跟着 refs 一起返回（后端不再给文字 places）
+  SCENES = Array.isArray(REFS.scenes) ? REFS.scenes.slice() : [];
+  renderScenes();
+  // 2026-12-11「她常穿的衣服」：和场景一样跟着 refs 返回
+  WARDROBE = (REFS.wardrobe && typeof REFS.wardrobe === 'object') ? REFS.wardrobe : { current: '', items: [] };
+  renderWardrobe();
+  const box = $('refSlots');
+  const order = ['child', 'teen', 'adult'];
+  box.innerHTML = order.map((k) => refSlotHtml(k, REFS.slots[k] || { label: k })).join('');
+  const providerName = MODEL_OF[curProvider] ? MODEL_OF[curProvider].label : curProvider;
+  const bits = [`当前图片模型：${providerName}`];
+  if (REFS.model) bits.push('指定模型 ' + REFS.model);
+  if (!REFS.keyConfigured) bits.push('<span style="color:var(--bad)">还没配图片模型的 Key，画不出来</span>');
+  if (!REFS.enabled) bits.push('<span style="color:var(--bad)">「她发照片」功能关着（设置 → image.enabled）</span>');
+  if (REFS.mode !== 'chat') bits.push('模式：只有主人点单才画（想让她在聊天里自己发，设置里把 image.mode 改成 chat）');
+  $('refsHint').innerHTML = bits.join(' · ');
+}
+
+/* ---------------- 2026-12-06：画图模型选择（用户要求「能控制它用什么模型」） ---------------- */
+
+const MODEL_OF = {
+  dashscope: {
+    label: '通义万相（DashScope）',
+    // 2026-12-15 加档位（用户拍板「加档位、不切默认」）：新增 qwen-image 系列（更便宜，
+    // 3.0 标准版 0.18 元/张、2.1-turbo 0.016 美元/张）。**请求体兼容性尚未实测**——
+    // 现有文生图走 wanx 的 text2image/image-synthesis 端点，qwen-image 系列可能要另一套
+    // 端点/尺寸（1K/2K）。这些仅作可选项，选后请先试一张；报错就用下拉换回 turbo。默认仍是 turbo。
+    models: ['wanx2.1-t2i-turbo', 'wanx2.1-t2i-plus', 'wan2.2-t2i-flash', 'qwen-image-3.0', 'qwen-image-3.0-pro', 'qwen-image-2.1-turbo', 'qwen-image-2.1-pro'],
+    // 2026-12-14：wanx2.1-imageedit 走另一套请求体（必填 function + base_image_url），
+    // 选它每次出图都是 400，后端 providers.js 也已删除；只留能跑的这一款。
+    i2i: ['wan2.5-i2i-preview'],
+    size: '1024*1024',
+    // 2026-12-14：与能力中心（providers.js image.dashscope.sizes）同一套档位；
+    // 万相硬限制是宽和高都在 512~1440，1536*1024 / 1024*1536 必 400，绝不能列进来。
+    sizes: ['1024*1024', '1280*720', '720*1280'],
+    note: '只吃文字，靠「长相描述」保持一致。图生图用 wan2.5-i2i-preview 时，会把命中的场景图当底图。qwen-image 系列更便宜但需先试一张确认可用（报错换回 turbo）。',
+  },
+  ark: {
+    label: '火山方舟 Seedream',
+    models: ['doubao-seedream-4-0-250828', 'doubao-seedream-3-0-t2i-250415'],
+    i2i: [],
+    size: '1K',
+    sizes: ['1K', '2K', '4K'],
+    note: '支持多图参考：人物的三张参考照 + 命中的场景照会一起发给模型，脸和场地最稳。',
+  },
+  openai: {
+    label: 'OpenAI（gpt-image-1）',
+    models: ['gpt-image-1', 'dall-e-3'],
+    i2i: [],
+    size: '1024x1024',
+    sizes: ['1024x1024', '1536x1024', '1024x1536'],
+    note: '走 /v1/images/edits 多参考图；Key 不能跨家借用（绝不会拿阿里云的 Key 去打 OpenAI）。',
+  },
+};
+
+function renderModelHints(provider) {
+  const info = MODEL_OF[provider] || MODEL_OF.dashscope;
+  let staleI2iWarn = '';   // L2 P1：失效 i2i 模型警示，按需追加到 hint（每次渲染重置）
+  const mList = $('imgModelList');
+  if (mList) mList.innerHTML = (info.models || []).map((x) => `<option value="${x}"></option>`).join('');
+  const iList = $('imgI2iList');
+  if (iList) iList.innerHTML = (info.i2i || []).map((x) => `<option value="${x}"></option>`).join('');
+  // 2026-12-14：画面尺寸改成下拉，只给这家的合法档位（和能力中心 providers.js 的 sizes 一致）。
+  // 用户再也手打不出 1024*1536 这种万相必 400 的尺寸；留空 = 用这家默认。
+  const sizeSel = $('imgSize');
+  if (sizeSel) {
+    const tiers = (info.sizes || []).slice();
+    const cur = String(REFS.size || '');
+    let out = `<option value="">（用默认：${escapeHtml(info.size || tiers[0] || '')}）</option>`;
+    out += tiers.map((m) => `<option value="${escapeHtml(m)}"${m === cur ? ' selected' : ''}>${escapeHtml(m)}</option>`).join('');
+    // 配置里已有但不在档位里的旧值：补一个 option 显示它（仍可选中），不静默丢掉。
+    if (cur && tiers.indexOf(cur) < 0) {
+      out += `<option value="${escapeHtml(cur)}" selected>${escapeHtml(cur)}（当前配置，可能不被接受）</option>`;
+    }
+    sizeSel.innerHTML = out;
+    sizeSel.value = cur;
+  }
+  const i2iInput = $('imgI2iModel');
+  if (i2iInput) {
+    // 万相专用：别的服务商没有这条链路，禁用比画不出来更好懂
+    const usable = provider === 'dashscope';
+    i2iInput.disabled = !usable;
+    i2iInput.placeholder = usable ? 'wan2.5-i2i-preview' : '（只有通义万相用得到）';
+    // 2026-12-14 L2 P1：存量配置里若躺着必错模型 wanx2.1-imageedit，
+    // datalist 删了它也不拦手填/旧值提交（server.js 无白名单 → imagegen.js 稳定 400）。
+    // 加载时按当前服务商白名单校验：非空且不在档位就清空并在 hint 警示，杜绝静默提交。
+    const allowed = (info.i2i || []).slice();
+    const curI2i = String(i2iInput.value || '').trim();
+    if (usable && curI2i && allowed.indexOf(curI2i) < 0) {
+      i2iInput.value = '';
+      staleI2iWarn = '<br /><b style="color:#c0392b">原图生图模型「' + escapeHtml(curI2i) + '」已失效（会报 400），已清空；请用下拉里的 ' + (allowed[0] || '可用模型') + '。</b>';
+    }
+  }
+  const hint = $('imgModelHint');
+  if (hint) {
+    hint.innerHTML = `${info.note}<br />换了服务商记得确认 Key 用的是这一家的（<a href="/debug">控制台</a> 里的 image.apiKey / 环境变量）。`
+      + (info.size ? ` 建议尺寸：<code>${info.size}</code>。` : '') + staleI2iWarn;
+  }
+}
+
+async function loadRefs() {
+  try {
+    const r = await fetch('/api/persona/refs');
+    const d = await r.json();
+    if (d.ok) {
+      REFS = { ...REFS, ...d };
+      renderRefs();
+    } else {
+      $('refsHint').textContent = '读取失败：' + (d.error || '未知错误');
+    }
+  } catch (e) {
+    $('refsHint').textContent = '读取失败：' + (e && e.message ? e.message : e);
+  }
+}
+
+function pickFile(input) {
+  return new Promise((resolve) => {
+    input.value = '';
+    input.onchange = () => resolve(input.files && input.files[0]);
+    input.click();
+  });
+}
+
+$('refSlots').addEventListener('click', async (ev) => {
+  const t = ev.target;
+  if (!(t instanceof HTMLElement)) return;
+  const pickSlot = t.getAttribute('data-ref-pick');
+  const lookSlot = t.getAttribute('data-ref-look');
+  const delSlot = t.getAttribute('data-ref-del');
+  if (pickSlot) {
+    const input = $('refSlots').querySelector(`[data-ref-file="${pickSlot}"]`);
+    const file = await pickFile(input);
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) return toast('图片超过 10MB，先压小一点');
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('读图失败'));
+      fr.readAsDataURL(file);
+    });
+    $('refsHint').textContent = '正在上传…';
+    try {
+      const r = await fetch('/api/persona/refs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+        body: JSON.stringify({ slot: pickSlot, dataUrl }),
+      });
+      const d = await r.json();
+      if (!d.ok) return toast('上传失败：' + (d.error || '未知'));
+      await loadRefs();
+      toast('照片已保存');
+    } catch (e) {
+      toast('上传失败：' + (e && e.message ? e.message : e));
+    }
+    return;
+  }
+  if (lookSlot) {
+    $('refsHint').textContent = '正在让视觉模型认这张照片…';
+    try {
+      const r = await fetch('/api/persona/refs/describe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+        body: JSON.stringify({ slot: lookSlot }),
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        // 2026-11-26 复查修复（R3 E127）：以前只说「识别失败：<原始错误>」，
+        // 最常见的原因（没配看图 Key）看不出来。这里按错误内容给下一步。
+        const raw = String(d.error || '未知');
+        if (/Key|key|没有配/.test(raw)) {
+          return toast('识别需要「看图模型」的 Key：去控制台 → 全部设置 → 看图（视觉）填一把，或用 GLM 的免费 Key。');
+        }
+        if (/HTTP 4\d\d|not found|model/i.test(raw)) {
+          return toast('识别失败：这个看图模型用不了（' + raw + '）。去控制台换成 glm-4v-flash 试试。');
+        }
+        return toast('识别失败：' + raw);
+      }
+      await loadRefs();
+      toast('长相描述已生成');
+    } catch (e) {
+      toast('识别失败：' + (e && e.message ? e.message : e) + '（连不上服务？）');
+    }
+    return;
+  }
+  if (delSlot) {
+    if (!confirm('删掉这张照片？')) return;
+    try {
+      await fetch('/api/persona/refs?slot=' + encodeURIComponent(delSlot), { method: 'DELETE' });
+      await loadRefs();
+      toast('已删除');
+    } catch { toast('删除失败'); }
+  }
+});
+
+// 手动改完描述，失焦即保存（不用再点一个「保存」按钮）
+$('refSlots').addEventListener('change', async (ev) => {
+  const t = ev.target;
+  if (!(t instanceof HTMLTextAreaElement)) return;
+  const slot = t.getAttribute('data-ref-desc');
+  if (!slot) return;
+  // 2026-12-14 修复（t2#2，P1）：原来既不 check r.ok 也静默吞异常，
+  // 用户改完长相描述失焦后完全没有反馈，存没存上无从得知。补成功/失败提示（对照 :727 照片上传 toast）。
+  try {
+    const r = await fetch('/api/persona/refs/desc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({ slot, desc: t.value }),
+    });
+    const d = await r.json().catch(() => ({ ok: false }));
+    if (!r.ok || d.ok === false) toast('长相描述没存上：' + (d.error || ('HTTP ' + r.status)));
+    else toast('长相描述已保存');
+  } catch (e) {
+    toast('长相描述没存上：' + (e && e.message ? e.message : '服务没响应'));
+  }
+});
+
+// 2026-12-06：画图模型保存（换服务商/模型立刻生效，不用重启）
+// 2026-12-14 L2 P2：换服务商时先把尺寸重置成新家的默认档，避免把万相的
+// 1024*1024 带去方舟（方舟只认 1K/2K/4K → 静默存成不兼容值）。与能力中心 models.html 一致。
+$('imgProvider').addEventListener('change', () => {
+  const p = String($('imgProvider').value || 'dashscope');
+  renderModelHints(p);
+  // renderModelHints 用 REFS.size 回填，换家后必须再清空选中项 = 用新家默认档
+  if ($('imgSize')) $('imgSize').value = '';
+});
+
+$('btnImgModel').addEventListener('click', async () => {
+  const btn = $('btnImgModel');
+  const provider = String($('imgProvider').value || 'dashscope');
+  // L2 Round2 遗留①：手打非法 i2i 模型曾可原样落盘→下次生成稳定 400。
+  // 保存前按当前服务商白名单再校验一次（不止加载时校验），非法值清空并透明告知用户。
+  const i2iAllowed = ((MODEL_OF[provider] || {}).i2i || []);
+  const typedI2i = String($('imgI2iModel').value || '').trim();
+  let i2iFixed = false;
+  if (typedI2i && i2iAllowed.indexOf(typedI2i) < 0) {
+    $('imgI2iModel').value = '';
+    i2iFixed = true;
+  }
+  btn.disabled = true;
+  $('imgModelMsg').textContent = '正在保存…';
+  try {
+    const r = await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({
+        image: {
+          provider,
+          model: String($('imgModel').value || '').trim(),
+          i2iModel: String($('imgI2iModel').value || '').trim(),
+          size: String($('imgSize').value || '').trim(),
+        },
+      }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    $('imgModelMsg').textContent = '已保存，下一次生成就用这个模型'
+      + (i2iFixed ? '（原图生图模型填的值不在「' + escapeHtml(provider) + '」可用档位，已清空回默认，避免生成报错）' : '');
+    toast('画图模型已保存');
+    await loadRefs();   // 读回来确认真的落盘了（不是只改内存）
+  } catch (e) {
+    $('imgModelMsg').textContent = '失败：' + (e && e.message ? e.message : e);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btnAffix').addEventListener('click', async () => {  const btn = $('btnAffix');
+  btn.disabled = true;
+  $('affixMsg').textContent = '正在保存…';
+  try {
+    const r = await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({
+        image: {
+          promptPrefix: $('imgPrefix').value,
+          promptSuffix: $('imgSuffix').value,
+        },
+      }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    $('affixMsg').textContent = '已保存，下一次生成生效';
+    toast('前后缀已保存');
+  } catch (e) {
+    $('affixMsg').textContent = '失败：' + (e && e.message ? e.message : e);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// —— 她常去的场景：一个地方一张图（2026-11-22 用户要求「导入的是图片」）——
+// 存的不是房间名，是图片本身：厨房那张图长什么样，她「在厨房做饭」的每张画就长什么样。
+let SCENES = [];
+
+// 2026-12-11「她常穿的衣服」
+let WARDROBE = { current: '', items: [] };
+
+function renderWardrobe() {
+  const box = $('wardrobeBox');
+  const sel = $('drawOutfit');
+  const items = Array.isArray(WARDROBE.items) ? WARDROBE.items : [];
+  if (sel) {
+    const cur = String(WARDROBE.current || '');
+    sel.innerHTML = '<option value="">衣服跟着「今天穿」走' + (cur ? `（现在：${escapeHtml(cur)}）` : '') + '</option>'
+      + items.map((x) => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('');
+  }
+  if (!box) return;
+  if (!items.length) {
+    box.innerHTML = '<span class="hint">还没有衣服图。传一张她常穿的衣服，画图就会照着这件穿；不传就还是默认女仆装。</span>';
+    return;
+  }
+  box.innerHTML = items.map((s) => {
+    const img = s.exists && s.url
+      ? `<img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.name)}" loading="lazy"
+             style="width:132px;height:99px;object-fit:cover;border-radius:8px;border:2px solid ${s.current ? '#57d6ff' : 'var(--line)'};display:block" />`
+      : '<div style="width:132px;height:99px;border-radius:8px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:#888">图丢了</div>';
+    const isCur = Boolean(s.current);
+    const label = String(s.name || s.id || '');
+    const tags = Array.isArray(s.tags) && s.tags.length ? (s.tags || []).join(',') : '';
+    // 2026-12-12 修版：132px 太窄，名字被压成「蓝…」、别名和按钮粘一起。改成 150px + 分行放。
+    return `<div style="width:150px;display:flex;flex-direction:column;gap:4px">
+      ${img.replace('width:132px;height:99px', 'width:150px;height:112px')}
+      <div style="display:flex;align-items:center;gap:2px;font-size:12.5px" title="${escapeHtml(label)}">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">${isCurrentBadge(isCurrent(s))}${escapeHtml(label)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px">
+        ${isCur ? '<span title="今天正穿着" style="color:#57d6ff">✓ 今天穿</span>'
+          : `<button type="button" data-wear-set="${escapeHtml(s.id)}" title="设为今天穿这套" style="font-size:11px;color:#8ab4ff;background:none;border:none;cursor:pointer;padding:0">今天穿</button>`}
+        <button type="button" data-wardrobe-recognize="${escapeHtml(s.id)}" title="让视觉模型看图写出衣服长什么样" style="font-size:11px;color:#8ab4ff;background:none;border:none;cursor:pointer;padding:0">认一下</button>
+        <button type="button" data-wardrobe-del="${escapeHtml(s.id)}" title="删掉这套" style="margin-left:auto;background:none;border:none;color:#ffb4b4;cursor:pointer;padding:0;font-size:12px">×</button>
+      </div>
+      <div class="hint" style="font-size:11px;margin:0;line-height:1.4;max-height:4.2em;overflow:hidden"
+           title="${escapeHtml(s.desc || '还没认，点「认一下」补衣服描述')}">${escapeHtml(s.desc || '（还没认衣服长相）')}</div>
+      ${tags ? `<div class="hint" style="font-size:10px;opacity:.75;margin:0;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="别名（微信里可以用别名喊）：${escapeHtml(tags)}">别名：${escapeHtml(tags)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function isCurrent(s) { return Boolean(s && s.current); }
+function isCurrentBadge(yes) { return yes ? '<span title="今天穿这套" style="color:#57d6ff">★ </span>' : ''; }
+
+function wardrobeMsg(text, bad) {
+  const el = $('wardrobeMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = bad ? '#ffb4b4' : '';
+}
+
+function renderScenes() {
+  const box = $('scenesBox');
+  if (!box) return;
+  if (!SCENES.length) {
+    box.innerHTML = '<span class="hint">还没有场景图。给她常待的地方各传一张图，画图时会参考这张图；'
+      + '不传也能用，只是每次都靠文字猜房间长什么样。</span>';
+    return;
+  }
+  box.innerHTML = SCENES.map((s) => {
+    const img = s.exists && s.url
+      ? `<img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.name)}" loading="lazy"
+             style="width:132px;height:99px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block" />`
+      : '<div style="width:132px;height:99px;border-radius:8px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:#888">图丢了</div>';
+    return `<div style="width:132px">
+      ${img}
+      <div style="display:flex;align-items:center;gap:4px;margin-top:4px">
+        <span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span>
+        <button type="button" data-scene-recognize="${escapeHtml(s.id)}" title="让视觉模型看图，写出这个地方长什么样" style="background:none;border:none;color:#8ab4ff;cursor:pointer;padding:0 2px;font-size:12px">认一下</button>
+        <button type="button" data-scene-del="${escapeHtml(s.id)}" title="删掉" style="background:none;border:none;color:#ffb4b4;cursor:pointer;padding:0 2px;font-size:12px">×</button>
+      </div>
+      <div class="hint" style="font-size:11px;margin-top:2px;line-height:1.35;max-height:3.4em;overflow:hidden"
+           title="${escapeHtml(s.desc || '还没认，万相那条路子会缺房间细节')}">${escapeHtml(s.desc || '（还没认，点「认一下」补描述）')}</div>
+    </div>`;
+  }).join('');
+}
+
+async function loadScenes() {
+  try {
+    const r = await fetch('/api/persona/refs');
+    const d = await r.json();
+    SCENES = Array.isArray(d.scenes) ? d.scenes.slice() : [];
+  } catch {
+    SCENES = [];
+  }
+  renderScenes();
+}
+
+function scenesMsg(text, bad) {
+  const el = $('scenesMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = bad ? '#ffb4b4' : '';
+}
+
+// 读本地文件成 data URI（和后端 personaScenes.save 的入参一致）
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || ''));
+    fr.onerror = () => reject(fr.error || new Error('读不了这个文件'));
+    fr.readAsDataURL(file);
+  });
+}
+
+$('sceneFile').addEventListener('change', async (ev) => {
+  const input = ev.target;
+  const file = input.files && input.files[0];
+  const nameInput = $('sceneNew');
+  let name = String(nameInput.value || '').trim();
+  input.value = '';   // 允许重复选同一个文件
+  if (!file) return;
+  // 没写名字就用文件名兜底（去掉扩展名和拖进来的路径）
+  if (!name) name = file.name.replace(/\.[^.]+$/, '').slice(0, 20);
+  if (!name) return scenesMsg('先给这个场景起个名字', true);
+  if (file.size > 10 * 1024 * 1024) return scenesMsg('这张图太大了（超过 10MB），先压小一点', true);
+  scenesMsg('正在上传…');
+  try {
+    const dataUrl = await fileToDataUrl(file);
+    const r = await fetch('/api/persona/scenes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({ name, dataUrl }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '没存上');
+    SCENES = Array.isArray(d.items) ? d.items.slice() : SCENES;
+    nameInput.value = '';
+    renderScenes();
+    scenesMsg(`存好了「${name}」。点「认一下」让视觉模型看图写描述（万相那条图生图路子要靠它把房间画对）。`);
+  } catch (e) {
+    scenesMsg('没存上：' + (e && e.message ? e.message : e), true);
+  }
+});
+
+document.addEventListener('click', async (ev) => {
+  const del = ev.target.closest('[data-scene-del]');
+  if (del) {
+    ev.preventDefault();
+    const id = del.getAttribute('data-scene-del');
+    if (!confirm(`删掉场景「${id}」？（图也会一起删）`)) return;
+    try {
+      const r = await fetch('/api/persona/scenes?id=' + encodeURIComponent(id), { method: 'DELETE' });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '没删成');
+      SCENES = Array.isArray(d.items) ? d.items.slice() : SCENES.filter((s) => s.id !== id);
+      renderScenes();
+      scenesMsg(`删掉了「${id}」`);
+    } catch (e) {
+      scenesMsg('没删成：' + (e && e.message ? e.message : e), true);
+    }
+    return;
+  }
+  const rec = ev.target.closest('[data-scene-recognize]');
+  if (rec) {
+    ev.preventDefault();
+    const id = rec.getAttribute('data-scene-recognize');
+    rec.disabled = true;
+    // 2026-11-25 审计修复（F18）：按钮本身也要有 loading 态，不然看起来像点了没反应
+    const recOld = rec.textContent;
+    rec.textContent = '认别中…';
+    try {
+      const r = await fetch('/api/persona/scenes/describe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+        body: JSON.stringify({ id }),
+      });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '没认出来');
+      SCENES = Array.isArray(d.items) ? d.items.slice() : SCENES;
+      renderScenes();
+      scenesMsg(`认好了「${id}」。`);
+    } catch (e) {
+      scenesMsg('没认成：' + (e && e.message ? e.message : e), true);
+    } finally {
+      rec.disabled = false;
+      rec.textContent = recOld;
+    }
+  }
+});
+
+$('btnSceneDefault').addEventListener('click', async () => {
+  // 2026-11-25 审计修复（F16）：以前是个假按钮只会弹提示；现在真的清掉场景参考图（确认后生效）
+  // 2026-11-26 复查修复（R3 E100/P1）：上一版仍然只把内存里的 SCENES 清空、没打接口 ——
+  // 刷新一下图全回来，是假操作。现在真的调 DELETE /api/persona/scenes（不带 id = 清空全部）。
+  if (!SCENES.length) { scenesMsg('本来就没有场景参考图 —— 不传场景图时，画图会用默认房间名（她的房间/厨房/客厅/画室…）。'); return; }
+  if (!confirm('清空全部场景参考图（' + SCENES.length + ' 张）？图会被真的删掉，清掉后画图会退回用默认房间名。')) return;
+  const btn = $('btnSceneDefault');
+  btn.disabled = true;
+  scenesMsg('正在清空…');
+  try {
+    const r = await fetch('/api/persona/scenes', { method: 'DELETE' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '没清成');
+    SCENES = Array.isArray(d.items) ? d.items.slice() : [];
+    renderScenes();
+    scenesMsg('场景参考图已清空（删了 ' + (d.removed || 0) + ' 张）；想加回来就再传一张。');
+  } catch (e) {
+    scenesMsg('没清成：' + (e && e.message ? e.message : e), true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// —— 2026-12-11「她常穿的衣服」交互 ——
+$('wardrobeFile').addEventListener('change', async (ev) => {
+  const input = ev.target;
+  const file = input.files && input.files[0];
+  const nameInput = $('wardrobeNew');
+  let name = String(nameInput.value || '').trim();
+  const tags = String(($('wardrobeTags') && $('wardrobeTags').value) || '').trim();
+  input.value = ''; // 允许重复选同一个文件
+  if (!file) return;
+  if (!name) name = file.name.replace(/\.[^.]+$/, '').slice(0, 20);
+  if (!name) return wardrobeMsg('先给这套衣服起个名字', true);
+  if (file.size > 10 * 1024 * 1024) return wardrobeMsg('这张图太大（超过 10MB），先压小一点', true);
+  wardrobeMsg('正在上传…');
+  try {
+    const dataUrl = await fileToDataUrl(file);
+    const r = await fetch('/api/persona/wardrobe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({ name, dataUrl, tags }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '没存上');
+    WARDROBE = { current: d.current || WARDROBE.current, items: Array.isArray(d.items) ? d.items : [] };
+    nameInput.value = '';
+    if ($('wardrobeTags')) $('wardrobeTags').value = '';
+    renderWardrobe();
+    wardrobeMsg(`存好了「${name}」。点「认一下」让她写好衣服长相，或点「今天穿」设成默认。`);
+  } catch (e) {
+    wardrobeMsg('没存上：' + (e && e.message ? e.message : e), true);
+  }
+});
+
+document.addEventListener('click', async (ev) => {
+  const setBtn = ev.target.closest('[data-wear-set]');
+  if (setBtn) {
+    ev.preventDefault();
+    const id = setBtn.getAttribute('data-wear-set');
+    try {
+      setBtn.disabled = true;
+      const r = await fetch('/api/persona/wardrobe/current', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+        body: JSON.stringify({ id }),
+      });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '没设成');
+      WARDROBE = { current: d.current || '', items: Array.isArray(d.items) ? d.items : [] };
+      renderWardrobe();
+      wardrobeMsg(`今天穿「${id}」啦，下次画她我就让她穿这套。`);
+    } catch (e) {
+      wardrobeMsg('没设成：' + (e && e.message ? e.message : e), true);
+      setCurrentButtonState(setBtn, false);
+    }
+    return;
+  }
+  const delBtn = ev.target.closest('[data-wardrobe-del]');
+  if (delBtn) {
+    ev.preventDefault();
+    const id = delBtn.getAttribute('data-wardrobe-del');
+    if (!confirm(`删掉衣服「${id}」？（图也会一起删）`)) return;
+    try {
+      const r = await fetch('/api/persona/wardrobe?id=' + encodeURIComponent(id), { method: 'DELETE' });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '没删成');
+      WARDROBE = (d && typeof d === 'object') ? d : { current: '', items: [] };
+      renderWardrobe();
+      wardrobeMsg(`删掉了「${id}」`);
+    } catch (e) {
+      wardrobeMsg('没删成：' + (e && e.message ? e.message : e), true);
+    }
+    return;
+  }
+  const recBtn = ev.target.closest('[data-wardrobe-recognize]');
+  if (recBtn) {
+    ev.preventDefault();
+    const id = recBtn.getAttribute('data-wardrobe-recognize');
+    const old = recBtn.textContent;
+    recBtn.disabled = true; recBtn.textContent = '识别中…';
+    try {
+      const r = await fetch('/api/persona/wardrobe/describe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+        body: JSON.stringify({ id }),
+      });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '没认出来');
+      WARDROBE = { current: d.current || WARDROBE.current, items: Array.isArray(d.items) ? d.items : [] };
+      renderWardrobe();
+      wardrobeMsg(`认好了「${id}」，衣服长相写进描述里了。`);
+    } catch (e) {
+      wardrobeMsg('没认成：' + (e && e.message ? e.message : e), true);
+      recBtn.disabled = false; recBtn.textContent = old;
+    }
+  }
+});
+
+function setCurrentButtonState(btn, disabled) {
+  if (btn && btn.isConnected) btn.disabled = Boolean(disabled);
+}
+
+$('btnWardrobeClear').addEventListener('click', async () => {
+  const items = Array.isArray(WARDROBE.items) ? WARDROBE.items : [];
+  if (!items.length) { wardrobeMsg('衣柜本来就是空的。'); return; }
+  if (!confirm('清空全部衣服图（' + items.length + ' 套）？图会被真的删掉。')) return;
+  const btn = $('btnWardrobeClear');
+  btn.disabled = true;
+  wardrobeMsg('正在清空…');
+  try {
+    const r = await fetch('/api/persona/wardrobe', { method: 'DELETE' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '没清成');
+    WARDROBE = (d && typeof d === 'object') ? d : { current: '', items: [] };
+    renderWardrobe();
+    wardrobeMsg('衣服图已清空（删了 ' + (d.removed || 0) + ' 套）。');
+  } catch (e) {
+    wardrobeMsg('没清成：' + (e && e.message ? e.message : e), true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btnDraw').addEventListener('click', async () => {
+  const prompt = String($('drawPrompt').value || '').trim();
+  if (!prompt) return toast('先写一句画面描述');
+  const btn = $('btnDraw');
+  btn.disabled = true;
+  $('drawMsg').textContent = '正在画…（10~30 秒，参考图越多越慢）';
+  $('drawOut').innerHTML = '';
+  try {
+    const shotKind = String(($('drawShot') && $('drawShot').value) || '');
+    // 2026-12-11「她常穿的衣服」：这次选了哪套（空 = 跟着「今天穿」走）
+    const outfitId = String(($('drawOutfit') && $('drawOutfit').value) || '');
+    const r = await fetch('/api/image/draw', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({ prompt, shotKind, outfitId }),
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      $('drawMsg').textContent = '没画成：' + (d.error || '未知错误');
+      return;
+    }
+    // 2026-12-06：显示真实用的服务商/模型/参考图，别写死「火山方舟 / 通义万相」
+    const provName = d.provider === 'ark' ? '火山方舟 Seedream'
+      : d.provider === 'openai' ? 'OpenAI'
+      : d.provider === 'wan-i2i' ? '通义万相（图生图）'
+      : '通义万相（文生图）';
+    const refText = d.refUsed === 'scene' ? '用了场景参考图'
+      : d.refs ? '参考图 ' + d.refs + ' 张'
+      : '无参考图';
+    const placeText = d.place ? ' · 场景：' + d.place : '';
+    const outfitText = d.outfit ? ' · 穿：' + d.outfit : '';
+    $('drawMsg').textContent = `画好了 · ${provName}${d.model ? ' · ' + d.model : ''} · ${refText}${placeText}${outfitText}${d.stage ? ' · ' + d.stage : ''}`;
+    $('drawOut').innerHTML = `<img src="${escapeHtml(d.url)}" alt="生成的她" style="max-width:100%;border-radius:12px;border:1px solid var(--line);margin-top:8px" />`;
+  } catch (e) {
+    $('drawMsg').textContent = '没画成：' + (e && e.message ? e.message : e);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------------- 最近画过的（生成图档案） ---------------- */
+
+/**
+ * 生成时间 → 「2026年11月22日 10:51」（用户要求：图片本身不带时间，
+ * 时间只在 UI 里显示成几几年几月几号）。
+ */
+function fmtShotAt(ts) {
+  const n = Number(ts) || 0;
+  if (!n) return '';
+  const d = new Date(n);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (x) => String(x).padStart(2, '0');
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function renderGallery(items) {
+  const box = $('genGallery');
+  if (!items || !items.length) {
+    box.innerHTML = '<span class="hint" style="grid-column:1/-1">还没有生成记录。点上面的「画一张看看」，或等她在聊天里画。</span>';
+    return;
+  }
+  // 注意用 escapeHtml（页面里另有一个 esc 只是 String() 转换，不转义）
+  box.innerHTML = items.slice(0, 12).map((it) => `
+    <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:rgba(2,14,26,.35)">
+      ${it.exists ? `<img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.scene || '')}" style="width:100%;height:96px;object-fit:cover;display:block" />`
+        : '<div style="height:96px;display:grid;place-items:center;color:var(--dim);font-size:11px">文件丢了</div>'}
+      <div style="padding:6px 8px">
+        <div class="hint" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(it.scene || '')}">${escapeHtml((it.scene || '').slice(0, 18) || '(无描述)')}</div>
+        <div class="hint" style="margin:2px 0 0;font-size:11px">${escapeHtml(fmtShotAt(it.ts) || '生成时间未知')}</div>
+        <div class="hint" style="margin:2px 0 0;font-size:11px">${escapeHtml((it.tags || []).join('、') || '无标签')}${it.stage ? ' · ' + escapeHtml(it.stage) : ''}</div>
+        ${it.exists ? `<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">
+          <button type="button" data-grename="${escapeHtml(it.name)}" style="flex:1;min-width:0;padding:2px 4px;font-size:11px">改名</button>
+          <a href="/api/image/download?f=${encodeURIComponent(it.name)}" download style="flex:1;text-align:center;padding:2px 4px;font-size:11px;border:1px solid var(--line);border-radius:6px;color:var(--text);text-decoration:none">导出</a>
+          <button type="button" data-gdel="${escapeHtml(it.name)}" style="flex:1;min-width:0;padding:2px 4px;font-size:11px;color:#ffb4b4">删除</button>
+        </div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+/** 画廊里某个操作的结果提示（成功/失败都写在这，不弹窗） */
+function galleryMsg(text, bad) {
+  const el = $('galleryMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = bad ? '#ffb4b4' : '';
+}
+
+async function galleryPost(path, body) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+// 画廊按钮是动态渲染的，用事件委托接（渲染一次绑一次会越来越慢）
+document.addEventListener('click', async (ev) => {
+  const delBtn = ev.target.closest('[data-gdel]');
+  const renBtn = ev.target.closest('[data-grename]');
+  if (!delBtn && !renBtn) return;
+  ev.preventDefault();
+  const busy = delBtn || renBtn;
+  busy.disabled = true;
+  try {
+    if (delBtn) {
+      const name = delBtn.getAttribute('data-gdel');
+      if (!name) return;
+      if (!confirm(`真的删掉这张图？删了就找不回来了（${name}）`)) return;
+      const d = await galleryPost('/api/image/delete', { name });
+      if (!d.ok) {
+        galleryMsg('删不掉：' + (d.error || '未知错误'), true);
+        return;
+      }
+      renderGallery(d.items || []);
+      galleryMsg('删掉了。');
+      return;
+    }
+    const name = renBtn.getAttribute('data-grename');
+    if (!name) return;
+    const dot = name.lastIndexOf('.');
+    const stem = dot > 0 ? name.slice(0, dot) : name;
+    const next = prompt('换个名字（不算扩展名，重名不会覆盖）：', stem);
+    if (next == null) return;
+    const trimmed = String(next).trim();
+    if (!trimmed || trimmed === stem) return;
+    const d = await galleryPost('/api/image/rename', { name, to: trimmed });
+    if (!d.ok) {
+      galleryMsg('改名没成：' + (d.error || '未知错误'), true);
+      return;
+    }
+    renderGallery(d.items || []);
+    galleryMsg('改名好了：' + (d.name || ''));
+  } catch (e) {
+    galleryMsg('操作失败：' + (e && e.message ? e.message : e), true);
+  } finally {
+    busy.disabled = false;
+  }
+});
+
+async function loadGallery() {
+  try {
+    const r = await fetch('/api/image/gallery');
+    const d = await r.json();
+    renderGallery(d.ok ? d.items : []);
+  } catch { /* 页面加载失败不打扰 */ }
+}
+loadGallery();
+
+loadRefs();
+
+load();
+</script>
+<script src="/assets/nav-avatar.js"></script>
+</body>
+</html>

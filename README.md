@@ -8,12 +8,13 @@
 |---|---|---|
 | [`chat/`](./chat/) | 金鱼女孩聊天记录（**脱敏公开版**） | 已脱敏：真实 wxid/昵称/群标题→代号，密钥与签名 URL 删除，图片/外链只留占位 |
 | [`image-generation-fix/`](./image-generation-fix/) | 图生图（wan2.5-i2i-preview）分辨率不足问题的完整修复与三级审核报告 | 三级审核 L1/L2/L3 全部 PASS，授权公开 |
+| [`source-backup-3.37.0/`](./source-backup-3.37.0/) | 应用源码脱敏备份（v3.37.0，241 个源码/文档/脚本文件） | 已删除全部真实 API Key / wxid / 姓名 / 个人路径；`config.json`、data/、日志、.bak、私有产物不在其中 |
 
 ## 公开前的安全处理（重要）
 
 1. **聊天内容脱敏**：`chat/` 由本地 `data/store.json` 导出。所有用户 ID、wxid、昵称、群标题中的真实姓名统一替换为稳定代号（Uxx/Nxx），映射表不随仓库公开，无法反查；含 API Key、OSS 密钥、签名 URL、外链的消息整条删除或脱敏；图片/表情/附件只保留类型占位。
 2. **消除代码/凭据泄露**：`image-generation-fix/` 全部 9 个 Markdown 经密钥正则终检，0 命中真实凭据；日志中的 OSS 预签名 URL 已用 `<已脱敏>` 占位。
-3. **原项目数据未公开**：原始 `data/`、`config.json`（含真实 API Key）、源日志不在本仓库。
+3. **原项目数据未公开**：原始 `data/`、`config.json`（含真实 API Key）、源日志、`.bak` 备份、私有产物（截图/文档/docx）不在本仓库。`source-backup-3.37.0/` 仅含源码与文档，全部真实凭据/身份信息已替换为占位符；`config.example.json` 为官方空占位示例，不含任何真实 Key。
 4. **已知未在此仓库处理的风险**：源项目 `data/whale.log:16898` 仍记录完整 OSS 预签名 URL（含访问密钥 ID 与签名，撰写时可能仍有效），属源侧待办——应视作泄露并轮换该 OSS 密钥、停止把签名 URL 写入日志。此项与图生图修复无关，详见 [`image-generation-fix/README.md`](./image-generation-fix/README.md)。
 
 ## 说明

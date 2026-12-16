@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · 语音音色</title>
+<link rel="stylesheet" href="/assets/common.css" />
+<style>
+  :root {
+    --bg: #04121f; --panel: #0a2237; --panel-2: #0d2b45; --panel-3: #092031;
+    --line: #1b4a6b; --line-soft: rgba(120, 210, 255, .12);
+    --text: #e6f4ff; --muted: #a6cbe3; --dim: #8fb0c6;
+    --accent: #45c8ff; --accent-2: #2aa9d8; --danger: #ff6b81; --ok: #4ade80; --warn: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
+    background:
+      radial-gradient(1100px 560px at 15% -10%, #0d3f63 0%, transparent 62%),
+      radial-gradient(900px 600px at 100% 110%, #0b2b56 0%, transparent 65%),
+      linear-gradient(180deg, #041625 0%, #02101d 60%, #010a13 100%) fixed;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 18px 70px; }
+  header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
+  header.top h1 { font-size: 21px; margin: 0; font-weight: 700; }
+  header.top p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .navlink { color: var(--muted); font-size: 13px; padding: 5px 9px; border-radius: 8px; }
+  .navlink:hover { color: var(--text); background: var(--panel-2); }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    padding: 7px 13px; border-radius: 10px; cursor: pointer; font-size: 13px; font-family: inherit;
+    transition: border-color .15s, background .15s, opacity .15s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: linear-gradient(180deg, #1a8fc4, #11749f); border-color: #2aa9d8; font-weight: 600; }
+  .btn:disabled { opacity: .62; cursor: not-allowed; }
+  /* 2026-11-26 第二轮审计修复（R2-02 补充）：主按钮禁用时别再留着蓝色渐变。
+     实测「上传并分析」没选文件时是禁用的，蓝色渐变被 opacity .62 压暗之后
+     文字对比度只有 2.62:1（低于 AA 4.5:1），看着像按钮里糊了一团。
+     禁用态改成中性深色底，字反而清楚。 */
+  .btn.primary:disabled { background: var(--panel-2); border-color: var(--line); opacity: .9; color: var(--muted); }
+  .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(13,43,69,.9), rgba(8,26,42,.94));
+    border: 1px solid var(--line); border-radius: 16px; padding: 15px 16px; margin-top: 14px;
+  }
+  .panel > h2 { margin: 0 0 3px; font-size: 14.5px; color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .panel > h2 .badge { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); font-weight: 400; }
+  .sub { margin: 0 0 12px; font-size: 12px; color: var(--dim); line-height: 1.6; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
+  .field label b { color: var(--text); font-weight: 600; }
+  .hint { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+
+  /* 音色选择：卡片式按钮组 */
+  .voices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .voice-chip {
+    border: 1px solid var(--line); background: var(--panel-3); color: var(--text);
+    padding: 8px 13px; border-radius: 12px; cursor: pointer; font-size: 13px; font-family: inherit;
+    transition: border-color .15s, background .15s, transform .05s;
+  }
+  .voice-chip:hover { border-color: var(--accent-2); }
+  .voice-chip.on { border-color: var(--accent); background: rgba(69,200,255,.14); box-shadow: 0 0 0 1px var(--accent) inset; font-weight: 600; }
+  .voice-chip small { display: block; font-size: 10.5px; color: var(--dim); font-weight: 400; }
+
+  /* 滑杆 */
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .slider-val { float: right; font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+  textarea {
+    width: 100%; min-height: 64px; resize: vertical;
+    background: var(--panel-3); border: 1px solid var(--line); color: var(--text);
+    border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; line-height: 1.6;
+  }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+
+  .preview-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .result { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line-soft); background: var(--panel-3); }
+  .result .tag { font-size: 11.5px; color: var(--dim); }
+  .result .tag b { color: var(--accent); font-weight: 600; }
+
+  .status { margin-top: 10px; font-size: 12.5px; color: var(--muted); min-height: 18px; }
+  .status.err { color: var(--danger); }
+  .status.ok { color: var(--ok); }
+  code { background: var(--panel-3); border: 1px solid var(--line-soft); padding: 1px 6px; border-radius: 6px; font-size: 12px; color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0 2px; }
+  .stat { background: var(--panel-3); border: 1px solid var(--line-soft); border-radius: 12px; padding: 11px 13px; }
+  .stat .k { font-size: 11.5px; color: var(--dim); }
+  .stat .v { font-size: 18px; font-weight: 700; margin-top: 3px; }
+  .stat .v small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-head" style="--wbnav-w:100%">
+    <h1>🎙️ 语音 · 音色</h1>
+    <small>调好音色和语气，点「试听」合成一段，听到满意为止 —— 发出去就是这声音。</small>
+  </div>
+
+  <nav class="wbnav" style="--wbnav-w:100%;margin:0 0 16px">
+    <a class="nav-brand" href="/"><img src="/assets/avatar.jpg" alt="鲸鲸" />对话</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item" href="/profiles">档案 · 记忆</a>
+    <a class="nav-item" href="/accounts">账号</a>
+    <a class="nav-item" href="/persona">调教</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item" href="/stickers">表情</a>
+    <a class="nav-item on" href="/tts">语音</a>
+    <a class="nav-item" href="/friends">好友</a>
+    <a class="nav-item" href="/moments">朋友圈</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item" href="/models">能力中心</a>
+
+    <a class="nav-item" href="/debug">控制台</a>
+  </nav>
+
+  <div class="panel">
+    <h2>当前语音配置</h2>
+    <p class="sub">读自 <code>config.json</code> 的 <code>tts</code> 段。改完点下方「保存音色调整」写回：音色/音调立即生效，语气与 API 类配置约 1 分钟内生效（桥接端会重读）。</p>
+    <div class="stats" id="statRow"></div>
+    <p class="hint" style="margin-top:10px">
+      要<b>换一家语音服务商</b>（比如从阿里云换成 edge 免费音色 / 换成你自己的 TTS 接口）或<b>给阿里云换 Key</b>，
+      去 <a href="/models" target="_blank" rel="noopener noreferrer">能力中心</a> —— 那里一家 Key 五项功能共用，换完这里会自动跟着变。
+    </p>
+  </div>
+
+  <div class="panel">
+    <h2>🎵 挑音色 <span class="badge" id="modeBadge"></span></h2>
+    <p class="sub">点击选择要试听的音色；带「官方」标记的是 qwen3-tts 认的音色，最稳。音色池里的名字写错大小写会自动纠正。</p>
+    <div class="voices" id="voiceList"></div>
+    <div class="hint" style="margin-top:8px">策略由 <code>tts.voiceMode</code> 决定：fixed 永远用默认音色 / rotate 按池轮换 / random 每条随机。</div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>🎚️ 音调 / 语速 / 音量</h2>
+      <p class="sub">全局微调，叠加在语气自己的数值上。试听时实时反映。</p>
+      <div class="field">
+        <label><b>音高</b>（半音）<span class="slider-val" id="pitchVal">0</span></label>
+        <input type="range" id="pitch" min="-8" max="8" step="0.5" value="0" />
+        <div class="hint">正数更尖更幼、负数更低沉</div>
+      </div>
+      <div class="field">
+        <label><b>语速</b><span class="slider-val" id="speedVal">1.00×</span></label>
+        <input type="range" id="speed" min="0.5" max="1.5" step="0.01" value="1" />
+        <div class="hint">1 = 原速，0.9 = 慢一点，1.1 = 快一点</div>
+      </div>
+      <div class="field">
+        <label><b>音量</b><span class="slider-val" id="volumeVal">1.00×</span></label>
+        <input type="range" id="volume" min="0.1" max="2" step="0.05" value="1" />
+        <div class="hint">录音走外放时调大一点更容易被麦克风收到</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🎭 语气</h2>
+      <p class="sub">语气会叠加专属音色（<code>tts.styleVoices</code>）和变调变速。选一个试听效果。</p>
+      <div class="voices" id="styleList"></div>
+      <div class="field" style="margin-top:12px">
+        <label><b>试听话</b></label>
+        <textarea id="say" placeholder="比如：主人晚安，早点休息哦~"></textarea>
+        <div class="hint">支持 <code>[[语音:话|语气]]</code> 标记，例如 <code>[[语音:主人晚安|撒娇]]</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>🎙 音色样本（可选）</h2>
+    <p class="sub">丢一段 <b>10~30 秒、只有一个说话人</b> 的干净录音（mp3 / wav / m4a）。她会量出这段声音的音高，挑最接近的内置音色，并把变调校准过去。</p>
+    <p class="sub" style="opacity:.75">说明：这是<b>音色校准</b>，不是真·克隆 —— 内置音色只有 Cherry / Serena / Chelsie / Ethan 四档，校准后是「接近」而不是「一模一样」。</p>
+    <div class="preview-row" style="margin-top:8px">
+      <input type="file" id="sampleFile" accept="audio/*" style="display:none" />
+      <button class="btn" id="btnPickSample">选择音频文件</button>
+      <button class="btn primary" id="btnSample" disabled>上传并分析</button>
+      <span class="status" id="sampleStatus" role="status" aria-live="polite"></span>
+    </div>
+    <p class="sub" id="sampleInfo"></p>
+  </div>
+
+  <div class="panel">
+    <div class="preview-row">
+      <button class="btn primary" id="btnPreview" disabled>▶ 试听合成</button>
+      <button class="btn" id="btnSave" disabled>💾 保存音色调整</button>
+      <button class="btn" id="btnReset">↺ 还原为已保存配置</button>
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="result" id="result" hidden>
+      <audio id="audio" controls style="max-width:100%"></audio>
+      <div>
+        <div class="tag">最终音色 <b id="rVoice">—</b> · 语气 <b id="rStyle">—</b> · 变调 <b id="rFilter">—</b></div>
+        <div class="tag">引擎链 <b id="rEngine">—</b> · 耗时 <b id="rMs">—</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>🧪 真人试听台（音色 × 语气矩阵）</h2>
+    <p class="sub">2026-11-27 新增：自动批量合成样本、逐条播放打分、保存/导出结果。机器只能保证文件能播、时长和文字正确；<b>像不像鲸鲸要真人听</b>，这一步别省。</p>
+    <div class="preview-row">
+      <input id="qaText" type="text" value="主人，我到啦，今天想听我说什么呀？" style="flex:1;min-width:260px" />
+      <button class="btn primary" id="btnQaGenerate">生成试听矩阵</button>
+      <button class="btn" id="btnQaRefresh">刷新清单</button>
+      <button class="btn" id="btnQaSave">保存评分</button>
+      <button class="btn" id="btnQaExport">导出 JSON</button>
+      <span class="status" id="qaStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <div>
+        <label><b>参与试听的音色</b></label>
+        <div class="voices" id="qaVoices"></div>
+      </div>
+      <div>
+        <label><b>参与试听的语气</b></label>
+        <div class="voices" id="qaStyles"></div>
+      </div>
+    </div>
+    <div id="qaList" style="margin-top:12px"></div>
+    <div class="field" style="margin-top:10px">
+      <label><b>总体备注</b></label>
+      <textarea id="qaNote" placeholder="比如：Cherry+撒娇太幼，Serena+困有点含糊，最终选 Cherry 固定"></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const state = { cfg: null, say: '主人晚安，早点休息哦~', style: '', voice: '', pending: null };
+  // 2026-11-25 审计修复（F21）：音色名/语气名来自配置，可能带引号或尖括号 —— innerHTML 前必须转义
+  // 2026-11-26 复查修复（R3 C45/P1）：映射表的最后一个键写错了 —— 写成 '\\'（一个反斜杠字符），
+  // 于是单引号没有对应的实体，替换时返回 undefined，L'Amour 变成 LundefinedAmour。
+  // 现在键是真正的单引号。
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  async function api(path) {
+    const r = await fetch(path);
+    return r.json();
+  }
+
+  async function load() {
+    try {
+      const data = await api('/api/tts/voices');
+      state.cfg = data;
+      renderStats(data);
+      renderVoices(data);
+      renderStyles(data);
+      syncSliders(data);
+      syncMode(data);
+      renderQaOptions(data);
+      // 2026-11-29 修复：保存/试听按钮以前排在 `await loadQa()` 后面 ——
+      // 只要「真人试听清单」那条接口慢一下/出错（或 data/tts-qa 读不动），
+      // 整页就一直停在「保存按钮灰着」，用户以为音色根本存不了。
+      // 试听清单是次要功能，不能挡住主流程：先放开按钮，再后台补清单。
+      $('btnPreview').disabled = false;
+      $('btnSave').disabled = false;
+      loadQa(); // 不 await：它自己带 try/catch，失败只在清单区提示
+    } catch (e) {
+      $('status').textContent = '加载配置失败：' + e.message;
+      $('status').className = 'status err';
+      // 配置读到了一半也要让按钮可用，别让页面整块卡死
+      $('btnPreview').disabled = false;
+      $('btnSave').disabled = false;
+    }
+  }
+
+  function renderStats(d) {
+    const engineLabel = { auto: '自定义 → 阿里云 → edge-tts → Windows 离线', custom: '自定义 API', dashscope: 'qwen3-tts-flash', edge: 'edge-tts', sapi: 'Windows 离线语音', off: '已关闭' };
+    const rows = [
+      ['状态', d.enabled ? '开启' : '已关闭'],
+      ['默认音色', d.voice || '—'],
+      ['音色策略', { fixed: '固定', rotate: '轮换', random: '随机' }[d.voiceMode] || d.voiceMode],
+      ['引擎', engineLabel[d.engine] || d.engine],
+    ];
+    // 2026-11-26 复查修复（R3 C52）：d.voice / d.engine 来自配置，可能带 < > 或引号，
+    // 原来直接拼进 innerHTML。统一过 esc()。
+    $('statRow').innerHTML = rows.map(([k, v]) => `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
+  }
+
+  function renderVoices(d) {
+    const known = new Set(d.known || []);
+    const seen = new Set();
+    const chips = [];
+    for (const v of [d.voice, ...(d.voices || []), ...known]) {
+      if (!v || seen.has(v)) continue;
+      seen.add(v);
+      chips.push(v);
+    }
+    $('voiceList').innerHTML = chips.map((v) => {
+      const on = v === (state.voice || d.voice) ? ' on' : '';
+      const tag = known.has(v) ? '官方' : '自定义';
+      return `<button class="voice-chip${on}" data-v="${esc(v)}">${esc(v)}<small>${tag}${v === d.voice ? ' · 默认' : ''}</small></button>`;
+    }).join('') || '<span class="hint">没有音色</span>';
+    $('voiceList').querySelectorAll('.voice-chip').forEach((el) => {
+      el.onclick = () => {
+        state.voice = el.dataset.v;
+        $('voiceList').querySelectorAll('.voice-chip').forEach((c) => c.classList.remove('on'));
+        el.classList.add('on');
+      };
+    });
+  }
+
+  function renderStyles(d) {
+    const names = Object.keys(d.styles || {});
+    const items = [{ name: '', label: '无（不变调）' }, ...names.map((n) => ({ name: n, label: (d.styles[n] && d.styles[n].label) || n }))];
+    $('styleList').innerHTML = items.map((s) => {
+      const on = s.name === state.style ? ' on' : '';
+      return `<button class="voice-chip${on}" data-s="${esc(s.name)}">${esc(s.label)}</button>`;
+    }).join('') || '<span class="hint">没有可选语气（配置里 tts.styles 为空）</span>';
+    $('styleList').querySelectorAll('.voice-chip').forEach((el) => {
+      el.onclick = () => {
+        state.style = el.dataset.s;
+        $('styleList').querySelectorAll('.voice-chip').forEach((c) => c.classList.remove('on'));
+        el.classList.add('on');
+      };
+    });
+  }
+
+  function syncSliders(d) {
+    $('pitch').value = d.pitch;
+    $('speed').value = d.speed;
+    $('volume').value = d.volume;
+    updateSliderLabels();
+  }
+  function updateSliderLabels() {
+    $('pitchVal').textContent = (+$('pitch').value > 0 ? '+' : '') + (+$('pitch').value).toFixed(1);
+    $('speedVal').textContent = (+$('speed').value).toFixed(2) + '×';
+    $('volumeVal').textContent = (+$('volume').value).toFixed(2) + '×';
+  }
+  function syncMode(d) {
+    $('modeBadge').textContent = { fixed: '固定音色', rotate: '音色池轮换', random: '每条随机' }[d.voiceMode] || d.voiceMode;
+  }
+
+  function collect() {
+    return {
+      say: $('say').value.trim(),
+      style: state.style,
+      voice: state.voice,
+      pitch: +$('pitch').value,
+      speed: +$('speed').value,
+      volume: +$('volume').value,
+    };
+  }
+
+  async function preview() {
+    const c = collect();
+    if (!c.say) { setStatus('先填一句试听话', 'err'); return; }
+    setStatus('合成中…（首次可能要几秒）', '');
+    $('btnPreview').disabled = true;
+    const q = new URLSearchParams({ text: c.say });
+    if (c.style) q.set('style', c.style);
+    if (c.voice) q.set('voice', c.voice);
+    // 2026-11-26 复查修复（R3 C49/P1）：三个滑杆以前只存在页面上，试听根本不传 ——
+    // 调半天「试听不变调」，以为坏了。现在一起传给服务端（服务端不认也不影响）。
+    q.set('pitch', String(c.pitch));
+    q.set('speed', String(c.speed));
+    q.set('volume', String(c.volume));
+    try {
+      const data = await api('/api/tts/preview?' + q.toString());
+      // 2026-11-26 复查修复（R3 C52）：试听结果也是配置里的字符串，走 esc()
+      if (data.preview) {
+        $('rVoice').innerHTML = esc(data.preview.voice || '—');
+        $('rStyle').innerHTML = esc(data.preview.style || '无');
+        $('rFilter').innerHTML = esc(data.preview.filter || '不变调');
+      }
+      $('rEngine').textContent = (state.cfg && state.cfg.engine) || 'auto';
+      // 2026-11-26 复查修复（R3 C54）：服务端降级成 edge/sapi 时也会给 wavName，
+      // 以前一律显示「合成成功」，用户以为自定义音色生效了。这里把实际引擎写出来。
+      if (data.wavName) {
+        $('rMs').textContent = (data.ms || 0) + 'ms';
+        const used = String(data.engine || data.usedEngine || '').trim();
+        if (used) $('rEngine').textContent = used;
+        const fellBack = Boolean(data.fallback || data.degraded || (used && state.cfg && state.cfg.engine && used !== state.cfg.engine));
+        $('audio').src = '/api/tts/audio?f=' + encodeURIComponent(data.wavName);
+        $('result').hidden = false;
+        // 2026-11-25 审计修复（F15）：不自动播放 —— 想听自己点播放条（浏览器对手动 play 更友好）
+        // 2026-11-26：降级时要如实说「用的是兜底引擎」，别只说成功
+        setStatus(fellBack
+          ? '合成成功，但用的是兜底引擎（' + (used || '默认') + '），不是配置里的音色；点播放条收听'
+          : '合成成功，点播放条收听', fellBack ? '' : 'ok');
+      } else {
+        $('result').hidden = true;
+        setStatus((data.error || '没合成出音频') + (data.offline ? '（桥接端不在）' : ''), 'err');
+      }
+    } catch (e) {
+      setStatus('试听失败：' + e.message, 'err');
+    } finally {
+      $('btnPreview').disabled = false;
+    }
+  }
+
+  async function save() {
+    const c = collect();
+    setStatus('保存中…', '');
+    $('btnSave').disabled = true;
+    try {
+      const r = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+        body: JSON.stringify({
+          // 2026-11-26 复查修复（R3 C48/P1）：这里以前还写了一个 tts.style —— 配置里
+          // 根本没有这个字段（语气是每条消息里的标记，不是全局设置），存进去只是一条
+          // 永远不会被读的死数据。去掉。音调/语速/音量以前也没存，现在一并存上。
+          patch: {
+            'tts.voice': c.voice || (state.cfg && state.cfg.voice),
+            'tts.pitch': c.pitch,
+            'tts.speed': c.speed,
+            'tts.volume': c.volume,
+          },
+        }),
+      });
+      const out = await r.json();
+      // 2026-12-14 修复（t2#10）：原来「都会立刻生效」与 :130「语气与 API 类约 1 分钟」口径不一。
+      // 本页 save() 只写 voice/pitch/speed/volume，这些基础音色即时生效；语气/API 类不在此页范围，约 1 分钟。
+      setStatus(out.ok ? '已保存：音色/音调/语速/音量（基础音色）即时生效；语气与 API 类配置约 1 分钟内生效（桥接端重读）' : ('保存失败：' + (out.error || '')), out.ok ? 'ok' : 'err');
+      if (out.ok) await load();
+    } catch (e) {
+      setStatus('保存失败：' + e.message, 'err');
+    } finally {
+      $('btnSave').disabled = false;
+    }
+  }
+
+  function reset() {
+    // 2026-11-26 复查修复（R3 C53）：这里是「丢掉页面上没保存的改动」，
+    // 以前点一下就生效、也不说清到底发生什么。有改动时先确认。
+    const dirty = state.style || state.voice
+      || !$('say').value.trim() || String($('say').value) !== '主人晚安，早点休息哦~';
+    if (dirty && !window.confirm('恢复成配置文件里已保存的音色/语气/滑杆？页面上没保存的改动会丢掉。')) return;
+    state.style = '';
+    state.voice = '';
+    $('say').value = '主人晚安，早点休息哦~';
+    if (state.cfg) { syncSliders(state.cfg); renderVoices(state.cfg); renderStyles(state.cfg); }
+    setStatus('已恢复为配置文件里的值（还没保存，点「保存」才会写进 config.json）', '');
+  }
+
+  /* ---- 真人试听台：矩阵生成 / 逐条评分 / 导出 ---- */
+  function qaSetStatus(msg, cls) {
+    $('qaStatus').textContent = msg;
+    $('qaStatus').className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function qaCheckbox(host, value, label, checked) {
+    const wrap = document.createElement('label');
+    wrap.className = 'voice-chip' + (checked ? ' on' : '');
+    wrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;cursor:pointer';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = checked;
+    box.dataset.qaValue = value;
+    wrap.appendChild(box);
+    wrap.appendChild(document.createTextNode(label));
+    box.onchange = () => wrap.classList.toggle('on', box.checked);
+    host.appendChild(wrap);
+  }
+
+  function renderQaOptions(d) {
+    const voiceHost = $('qaVoices');
+    const styleHost = $('qaStyles');
+    voiceHost.replaceChildren();
+    styleHost.replaceChildren();
+    const voices = [];
+    for (const v of [d.voice, ...(d.voices || []), ...(d.known || [])]) {
+      if (v && !voices.includes(v)) voices.push(v);
+    }
+    voices.forEach((v, i) => qaCheckbox(voiceHost, v, v, i === 0));
+    const styles = Object.keys(d.styles || {});
+    styles.forEach((s) => qaCheckbox(styleHost, s, (d.styles[s] && d.styles[s].label) || s, ['撒娇', '开心', '困'].includes(s)));
+    if (!voices.length) voiceHost.textContent = '没有可选音色';
+    if (!styles.length) styleHost.textContent = '没有可选语气';
+  }
+
+  function qaSelected(id) {
+    return [...$(id).querySelectorAll('input[type=checkbox]')].filter((x) => x.checked).map((x) => x.dataset.qaValue);
+  }
+
+  function renderQaList(items, scores) {
+    const host = $('qaList');
+    host.replaceChildren();
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = '还没有样本。选好音色和语气，点「生成试听矩阵」。';
+      host.appendChild(p);
+      return;
+    }
+    const table = document.createElement('div');
+    table.className = 'stats';
+    for (const it of items) {
+      const row = document.createElement('div');
+      row.className = 'stat';
+      const audio = document.createElement('audio');
+      audio.controls = true;
+      audio.preload = 'none';
+      // 2026-12-10 修复（评审 D-2）：原生 audio 控件有约 300px 的固有宽度，
+      // 批量试听台两列并排时在 380 宽的手机上会把整个文档撑到 509px（横向滚动条）。
+      // 单听那个（:199）早就写了 max-width:100%，这里补上同样的约束。
+      audio.style.maxWidth = '100%';
+      audio.src = '/api/tts/audio?f=' + encodeURIComponent(it.file);
+      row.appendChild(audio);
+      const meta = document.createElement('div');
+      meta.className = 'k';
+      meta.textContent = `${it.voice || '—'} · ${it.style || '无'} · ${it.filter || '不变调'} · ${it.engine || '未知引擎'}${it.fallback ? '（兜底）' : ''} · ${it.bytes || 0}B`;
+      row.appendChild(meta);
+      const say = document.createElement('div');
+      say.className = 'k';
+      say.style.marginTop = '4px';
+      say.textContent = String(it.say || '').slice(0, 60);
+      row.appendChild(say);
+      const sel = document.createElement('select');
+      sel.dataset.qaFile = it.file;
+      sel.style.cssText = 'margin-top:8px;width:100%';
+      const blank = document.createElement('option');
+      blank.value = '';
+      blank.textContent = '未评分';
+      sel.appendChild(blank);
+      for (let n = 1; n <= 5; n += 1) {
+        const op = document.createElement('option');
+        op.value = String(n);
+        op.textContent = n + ' 分' + (n === 5 ? '（就是她）' : n === 1 ? '（完全不像）' : '');
+        sel.appendChild(op);
+      }
+      sel.value = scores[it.file] ? String(scores[it.file]) : '';
+      row.appendChild(sel);
+      table.appendChild(row);
+    }
+    host.appendChild(table);
+  }
+
+  async function loadQa() {
+    try {
+      const d = await api('/api/tts/qa');
+      renderQaList(d.items || [], d.scores || {});
+      $('qaNote').value = String(d.note || '');
+    } catch (e) {
+      qaSetStatus('清单加载失败：' + e.message, 'err');
+    }
+  }
+
+  function collectQaScores() {
+    const out = {};
+    [...$('qaList').querySelectorAll('select[data-qa-file]')].forEach((sel) => {
+      if (sel.value) out[sel.dataset.qaFile] = Number(sel.value);
+    });
+    return out;
+  }
+
+  async function generateQa() {
+    const voices = qaSelected('qaVoices');
+    const styles = qaSelected('qaStyles');
+    const say = $('qaText').value.trim();
+    if (!voices.length || !styles.length || !say) {
+      qaSetStatus('至少选一个音色、一个语气，并填好试听话', 'err');
+      return;
+    }
+    $('btnQaGenerate').disabled = true;
+    let done = 0;
+    let failed = 0;
+    try {
+      for (const voice of voices) {
+        for (const style of styles) {
+          qaSetStatus(`合成中 ${done + failed + 1}/${voices.length * styles.length}：${voice} · ${style || '无'}`, '');
+          const q = new URLSearchParams({ text: say, voice, style, qa: '1', pitch: $('pitch').value, speed: $('speed').value, volume: $('volume').value });
+          try {
+            const d = await api('/api/tts/preview?' + q.toString());
+            if (d.wavName) done += 1;
+            else failed += 1;
+          } catch { failed += 1; }
+        }
+      }
+      await loadQa();
+      qaSetStatus(`矩阵完成：成功 ${done} 条，失败 ${failed} 条。逐条点播放并打分。`, failed ? '' : 'ok');
+    } finally {
+      $('btnQaGenerate').disabled = false;
+    }
+  }
+
+  async function saveQa() {
+    $('btnQaSave').disabled = true;
+    try {
+      const r = await fetch('/api/tts/qa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+        body: JSON.stringify({ scores: collectQaScores(), note: $('qaNote').value }),
+      });
+      const d = await r.json();
+      qaSetStatus(d.ok ? `评分已保存（${Object.keys(d.scores || {}).length} 条）` : ('保存失败：' + (d.error || '')), d.ok ? 'ok' : 'err');
+    } catch (e) {
+      qaSetStatus('保存失败：' + e.message, 'err');
+    } finally {
+      $('btnQaSave').disabled = false;
+    }
+  }
+
+  function exportQa() {
+    const payload = { scores: collectQaScores(), note: $('qaNote').value, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tts-qa-result.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function setStatus(msg, cls) {
+    $('status').textContent = msg;
+    $('status').className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  $('pitch').oninput = updateSliderLabels;
+  $('speed').oninput = updateSliderLabels;
+  $('volume').oninput = updateSliderLabels;
+  /* ---- 音色样本：选文件 → base64 → /api/voice/sample ---- */
+  let sampleFile = null;
+
+  function showSample(info) {
+    if (!info) { $('sampleInfo').textContent = ''; return; }
+    const at = info.at ? new Date(info.at).toLocaleString('zh-CN', { hour12: false }) : '';
+    $('sampleInfo').textContent = `样本：${info.name || ''} · ${info.seconds || '?'} 秒 · ${info.note || ''}${at ? ' · ' + at : ''}`;
+  }
+
+  async function loadSample() {
+    try {
+      const d = await (await fetch('/api/voice/sample')).json();
+      if (d.ok) showSample(d.sample);
+    } catch { /* ignore */ }
+  }
+
+  $('btnPickSample').onclick = () => $('sampleFile').click();
+  $('sampleFile').onchange = () => {
+    const f = $('sampleFile').files && $('sampleFile').files[0];
+    sampleFile = f || null;
+    $('btnSample').disabled = !sampleFile;
+    if (sampleFile) $('sampleStatus').textContent = `已选：${sampleFile.name}（${Math.round(sampleFile.size / 1024)} KB）`;
+  };
+
+  $('btnSample').onclick = async () => {
+    if (!sampleFile) return;
+    const st = $('sampleStatus');
+    $('btnSample').disabled = true;
+    st.textContent = '分析中…（要跑 ffmpeg，几秒）';
+    st.className = 'status';
+    try {
+      const b64 = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || '').replace(/^data:[^,]*,/, ''));
+        fr.onerror = () => reject(new Error('读文件失败'));
+        fr.readAsDataURL(sampleFile);
+      });
+      const r = await fetch('/api/voice/sample', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: sampleFile.name, mime: sampleFile.type, data: b64 }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        st.textContent = '已按这段样本校准：' + d.sample.note;
+        st.className = 'status ok';
+        showSample(d.sample);
+        await load();
+      } else {
+        st.textContent = '没成：' + (d.error || '未知错误');
+        st.className = 'status err';
+      }
+    } catch (e) {
+      st.textContent = '没成：' + (e && e.message ? e.message : e);
+      st.className = 'status err';
+    } finally {
+      $('btnSample').disabled = false;
+    }
+  };
+
+  $('btnPreview').onclick = preview;
+  $('btnSave').onclick = save;
+  $('btnReset').onclick = reset;
+  $('btnQaGenerate').onclick = generateQa;
+  $('btnQaRefresh').onclick = loadQa;
+  $('btnQaSave').onclick = saveQa;
+  $('btnQaExport').onclick = exportQa;
+  loadSample();
+  load();
+})();
+</script>
+<script src="/assets/nav-avatar.js"></script>
+</body>
+</html>

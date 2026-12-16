@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · 能力中心（模型与服务商）</title>
+<link rel="stylesheet" href="/assets/common.css" />
+<style>
+  :root {
+    --bg: #04121f; --panel: #0a2237; --panel-2: #0d2b45; --panel-3: #092031;
+    --line: #1b4a6b; --line-soft: rgba(120,210,255,.12);
+    --text: #e6f4ff; --muted: #a6cbe3; --dim: #8fb0c6;
+    --accent: #45c8ff; --accent-2: #2aa9d8; --danger: #ff6b81; --ok: #4ade80; --warn: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
+    background:
+      radial-gradient(1100px 560px at 15% -10%, #0d3f63 0%, transparent 62%),
+      radial-gradient(900px 600px at 100% 110%, #0b2b56 0%, transparent 65%),
+      linear-gradient(180deg, #041625 0%, #02101d 60%, #010a13 100%) fixed;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 18px 80px; }
+  h1 { font-size: 21px; margin: 0 0 4px; }
+  .lead { color: var(--muted); font-size: 12.8px; line-height: 1.7; margin: 0 0 16px; }
+  .lead b { color: var(--accent); }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(13,43,69,.9), rgba(8,26,42,.94));
+    border: 1px solid var(--line); border-radius: 16px; padding: 15px 16px; margin-top: 14px;
+  }
+  .panel > h2 { margin: 0 0 3px; font-size: 14.5px; color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .panel > h2 .badge { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); font-weight: 400; }
+  .sub { margin: 0 0 12px; font-size: 12px; color: var(--dim); line-height: 1.65; }
+
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    padding: 7px 13px; border-radius: 10px; cursor: pointer; font-size: 13px; font-family: inherit;
+    transition: border-color .15s, background .15s, opacity .15s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: linear-gradient(180deg, #1a8fc4, #11749f); border-color: #2aa9d8; font-weight: 600; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; background: var(--panel-2); color: var(--muted); }
+  .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
+  .btn.danger { border-color: #6b2434; color: #ffb3bf; }
+  .btn.danger:hover:not(:disabled) { border-color: var(--danger); }
+
+  input[type=text], input[type=password], select, textarea {
+    background: var(--panel-3); border: 1px solid var(--line); color: var(--text);
+    border-radius: 9px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  select { cursor: pointer; }
+  textarea { width: 100%; min-height: 90px; resize: vertical; line-height: 1.6; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+  /* ---- 能力卡片 ---- */
+  .cap { border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; margin-top: 12px; background: rgba(9,32,49,.55); }
+  .cap.ok { border-color: rgba(74,222,128,.35); }
+  .cap.bad { border-color: rgba(255,107,129,.4); }
+  .cap-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .cap-head .icon { font-size: 17px; }
+  .cap-head .name { font-weight: 700; font-size: 14px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .pill.good { color: #9df5bb; border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.1); }
+  .pill.bad { color: #ffb3bf; border-color: rgba(255,107,129,.5); background: rgba(255,107,129,.1); }
+  .pill.warn { color: #ffe3a3; border-color: rgba(255,209,102,.5); background: rgba(255,209,102,.08); }
+  .cap-body { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; align-items: end; }
+  .fld label { display: block; font-size: 11.5px; color: var(--dim); margin-bottom: 4px; }
+  .fld select, .fld input { width: 100%; }
+  .cap-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .cap-note { margin-top: 8px; font-size: 11.8px; line-height: 1.6; color: var(--dim); }
+  .cap-note.err { color: #ffb3bf; }
+  .cap-note.okc { color: #9df5bb; }
+  .cap-note.warnc { color: #ffe3a3; }
+
+  /* ---- Key 池 ---- */
+  .keyrow { display: grid; grid-template-columns: 190px 1fr auto auto; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px dashed rgba(120,210,255,.12); }
+  .keyrow:last-child { border-bottom: 0; }
+  .keyrow .kname { font-size: 12.8px; font-weight: 600; }
+  .keyrow .kmeta { font-size: 11px; color: var(--dim); margin-top: 2px; line-height: 1.5; }
+  .keyrow input { width: 100%; }
+  @media (max-width: 760px) {
+    .keyrow { grid-template-columns: 1fr; gap: 6px; }
+    .cap-body { grid-template-columns: 1fr; }
+  }
+
+  /* ---- 首屏「新功能」提示条（2026-12-10 评审 D-5） ----
+     原来「①·5 看视频」排在五张模型卡之后，1440×900 首屏里连"看视频"三个字都没有
+     （实测 h2 在 y=1223，要下滚 323px）。这里在标题下面加一条锚点条，
+     保证首屏可见；视频说明卡本身的位置不变，点这条会滚过去。 */
+  .newbar {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    margin: 0 0 14px; padding: 9px 13px; border-radius: 12px;
+    border: 1px solid rgba(69,200,255,.42);
+    background: linear-gradient(90deg, rgba(26,143,196,.22), rgba(9,32,49,.55));
+    color: var(--text); font-size: 12.6px; line-height: 1.5;
+    transition: border-color .15s, background .15s;
+  }
+  .newbar:hover, .newbar:focus-visible { border-color: var(--accent); background: linear-gradient(90deg, rgba(26,143,196,.34), rgba(9,32,49,.65)); }
+  .newbar .nb-tag {
+    flex: none; font-size: 11px; font-weight: 700; color: #04121f;
+    background: linear-gradient(180deg, #6fdcff, #35b6e6);
+    padding: 1px 8px; border-radius: 99px;
+  }
+  .newbar .nb-text { flex: 1 1 auto; min-width: 180px; color: var(--muted); }
+  .newbar .nb-text b { color: var(--text); }
+  .newbar .nb-go { flex: none; color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #0d2b45; border: 1px solid var(--line); color: var(--text); padding: 10px 16px; border-radius: 12px; font-size: 13px; z-index: 99; box-shadow: 0 10px 30px rgba(0,0,0,.5); max-width: 90vw; }
+  .toast.err { border-color: var(--danger); color: #ffb3bf; }
+  .toast.okc { border-color: rgba(74,222,128,.5); color: #9df5bb; }
+
+  /* 2026-12-06 修复：390px 手机上会横向溢出。
+     真凶是「自主导入」说明里那段长 JSON 示例 —— <code> 默认不换行，
+     44 个连着的字符把整个 body 撑到 480px，导航条于是也不再折行、
+     一路顶到屏幕外面。让长串随便断行即可根治。 */
+  code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+  }
+  .sub, .cap-note, .cap-head { overflow-wrap: anywhere; }
+  /* 兜底：任何情况下都别让页面横向滚动 */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .wrap { max-width: 100%; }
+  .wbnav { max-width: 100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="wbnav" style="--wbnav-w:100%;margin:0 0 16px">
+    <a class="nav-brand" href="/"><img src="/assets/avatar.jpg" alt="鲸鲸" />对话</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item" href="/profiles">档案 · 记忆</a>
+    <a class="nav-item" href="/accounts">账号</a>
+    <a class="nav-item" href="/persona">调教</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item" href="/stickers">表情</a>
+    <a class="nav-item" href="/tts">语音</a>
+    <a class="nav-item" href="/friends">好友</a>
+    <a class="nav-item" href="/moments">朋友圈</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item on" href="/models">能力中心</a>
+    <a class="nav-item" href="/debug">控制台</a>
+  </nav>
+
+  <h1>能力中心 · 模型与服务商</h1>
+  <p class="lead">
+    这里管六件事：<b>聊天</b>、<b>画图</b>、<b>语音合成</b>、<b>语音识别</b>、<b>看图</b>、<b>看视频</b>。<br />
+    <b>Key 跟着服务商走，不跟着功能走</b> —— 阿里云百炼的 Key 只填一次，聊天 / 画图 / 语音全共用。
+    换一家 = 改一个下拉框，参数会自动跟着纠正，不会再出现「拿 A 家的 Key 打 B 家接口」。
+  </p>
+
+  <!-- 2026-12-10 评审 D-5：首屏要能看见「看视频」这个新能力（原来要下滚 323px 才看得到）。 -->
+  <a class="newbar" href="#videoCard">
+    <span class="nb-tag">新</span>
+    <span class="nb-text">现在能<b>看视频</b>了 —— 把 B 站 / YouTube 链接丢给她，她真去拉字幕、听声音、截画面。</span>
+    <span class="nb-go">看怎么用 ↓</span>
+  </a>
+
+  <div class="panel">
+    <h2>① 各功能用哪家的模型 <span class="badge" id="hubBadge">读取中…</span></h2>
+    <p class="sub">换服务商后，模型名会自动换成这家的默认款；如果你手上有更好的模型名，直接在下面那格改。</p>
+    <div id="caps"></div>
+  </div>
+
+  <!-- 2026-12-09 t7：看视频（视频理解）。只读卡片：说明怎么用 + 三项依赖现在什么状态。
+       不写任何配置，也不发起新的模型请求；数据来自只读接口 /api/video/status。 -->
+  <div class="panel">
+    <h2>①·5 看视频 <span class="badge" id="videoBadge">读取中…</span></h2>
+    <p class="sub">
+      把视频链接丢给她就能看 —— 她不是「假装看过」，是真的去拉字幕 / 听语音转写 / 截几帧画面，
+      最后用自己的话跟你聊。视频本身不额外收费，但干活要靠下面这三项现成能力：
+      <b>ffmpeg</b>（本机自带）、<b>语音识别 Key</b>（没字幕时听声音）、<b>看图 Key</b>（描述关键帧）——
+      缺哪项就少哪项效果，缺了什么那张卡片上会直接标出来。
+    </p>
+    <div id="videoCard" class="cap" style="margin-top:10px">
+      <div class="cap-head">
+        <span class="icon">🎬</span>
+        <span class="name">怎么用</span>
+        <span class="pill">聊天里直接发链接</span>
+      </div>
+      <div class="cap-note" id="videoHowto" style="line-height:1.9">
+        在微信或网页聊天里发：<code>看看这个 https://b23.tv/xxxx</code>、<code>看看 BV1GJ411x7h7</code>、
+        <code>总结一下这个视频 https://www.bilibili.com/video/BV…</code>。<br />
+        支持 B 站（BV 号 / av 号 / b23.tv 短链 / 完整链接）、YouTube、直链 mp4，以及本机文件路径。<br />
+        她收到会先回一句「我去看看」，几十秒后解析完，之后你再问她视频里讲了什么，她能接着聊。
+      </div>
+      <div class="cap-body" style="margin-top:6px">
+        <div class="fld"><label>ffmpeg（抽帧 / 抽音频）</label><div id="videoFfmpeg" style="font-size:12.5px">读取中…</div></div>
+        <div class="fld"><label>语音识别 Key（没字幕时听声音）</label><div id="videoAsr" style="font-size:12.5px">读取中…</div></div>
+        <div class="fld"><label>看图 Key（描述关键帧画面）</label><div id="videoVision" style="font-size:12.5px">读取中…</div></div>
+      </div>
+      <div class="cap-note" id="videoHint"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>② 服务商 Key（一家一把，所有功能共用）</h2>
+    <p class="sub">同一家只填一次。填完点「测试」，会真发一次请求验证，不是假成功。</p>
+    <div id="keys"></div>
+  </div>
+
+  <div class="panel">
+    <h2>③ 自主导入（粘一段就能配好）</h2>
+    <p class="sub">
+      支持三种：<br />
+      · JSON：<code>{"provider":"dashscope","apiKey":"sk-…","model":"qwen-plus"}</code><br />
+      · 带能力的：<code>{"capability":"image","provider":"ark","api_key":"…","model":"doubao-…"}</code><br />
+      · curl：<code>curl https://api.deepseek.com/chat/completions -H "Authorization: Bearer sk-…"</code><br />
+      能从接口地址认服务商；认出来之后 Key 直接进 Key 池，指定了能力就顺带切过去。
+    </p>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+      <label style="font-size:12px;color:var(--dim)">用在：</label>
+      <select id="impCap">
+        <option value="">只存 Key（不切换）</option>
+        <option value="chat">聊天</option>
+        <option value="image">画图</option>
+        <option value="tts">语音合成</option>
+        <option value="asr">语音识别</option>
+        <option value="vision">看图</option>
+        <option value="moments">朋友圈</option>
+      </select>
+      <button class="btn primary sm" id="btnImport">导入</button>
+      <span id="impMsg" style="font-size:12px"></span>
+    </div>
+    <textarea id="impText" placeholder='粘 JSON 或 curl 到这里'></textarea>
+  </div>
+</div>
+
+<script src="/assets/nav-avatar.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var HUB = null;
+  var CAPS = ['chat', 'image', 'tts', 'asr', 'vision', 'moments'];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[<>&"']/g, function (c) {
+      return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c];
+    });
+  }
+  function toast(msg, kind) {
+    var old = document.querySelector('.toast');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, kind === 'err' ? 6000 : 3200);
+  }
+  // 写接口都要带这个头（服务端会校验同源页面）
+  function writeJson(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify(body || {}),
+    }).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; }); });
+  }
+  function getJson(url) {
+    return fetch(url, { headers: { 'X-Whale-Page': '1' } }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; });
+    });
+  }
+
+  /* ---------------- 渲染能力卡片 ---------------- */
+  // 2026-12-10 修复（评审 C-9，P1）：尺寸以前是 <input list=datalist>，
+  // 用户能手动打出后端必炸的值（实测 image.size=1024*1536 → 400
+  // 「Either width or height should be between 512 and 1440.」）。
+  // 改成 <select>：只给出 providers.js 里这家的合法档位，手打不了非法值。
+  // 万一配置里已经躺着非法值，额外补一个 option 显示它并标「服务端会拒」（不静默丢掉）。
+  function sizeOptionsHtml(list, cur) {
+    var arr = (list || []).slice();
+    var v = String(cur || '');
+    var out = '<option value=""' + (v ? '' : ' selected') + '>（用这家的默认：' + esc(arr[0] || '') + '）</option>';
+    out += arr.map(function (m) {
+      return '<option value="' + esc(m) + '"' + (m === v ? ' selected' : '') + '>' + esc(m) + '</option>';
+    }).join('');
+    if (v && arr.indexOf(v) < 0) {
+      out += '<option value="' + esc(v) + '" selected>' + esc(v) + '（当前配置，服务端会拒）</option>';
+    }
+    return out;
+  }
+
+  function renderCaps() {
+    var box = $('caps');
+    if (!HUB) return;
+    var html = '';
+    CAPS.forEach(function (id) {
+      var c = HUB.capabilities[id];
+      if (!c) return;
+      var keyOk = c.keyPresent;
+      var cls = keyOk ? 'ok' : 'bad';
+      var provOpts = c.providers.map(function (p) {
+        return '<option value="' + esc(p.id) + '"' + (p.id === c.provider ? ' selected' : '') + '>' +
+          esc(p.label) + (p.hasKey ? ' ✓已有Key' : '') + '</option>';
+      }).join('');
+      var curP = c.providers.filter(function (p) { return p.id === c.provider; })[0] || {};
+      var models = (curP.models || []).map(function (m) { return '<option value="' + esc(m) + '">'; }).join('');
+      html += '<div class="cap ' + cls + '" data-cap="' + esc(id) + '">' +
+        '<div class="cap-head">' +
+          '<span class="icon">' + esc(c.icon) + '</span>' +
+          '<span class="name">' + esc(c.label) + '</span>' +
+          '<span class="pill ' + (keyOk ? 'good' : 'bad') + '">' + (keyOk ? 'Key 已就位 ' + esc(c.keyMasked) : '还没 Key') + '</span>' +
+          '<span class="pill">' + esc(c.providerLabel) + '</span>' +
+          (c.model ? '<span class="pill">' + esc(c.model) + '</span>' : '') +
+        '</div>' +
+        '<div class="cap-body">' +
+          '<div class="fld"><label>用哪一家</label><select data-f="provider">' + provOpts + '</select></div>' +
+          '<div class="fld"><label>模型名（留空 = 用默认）</label>' +
+            '<input type="text" data-f="model" value="' + esc(c.model) + '" list="m-' + esc(id) + '" placeholder="' + esc(curP.model || '') + '" />' +
+            '<datalist id="m-' + esc(id) + '">' + models + '</datalist>' +
+          '</div>' +
+          (curP.sizes && curP.sizes.length
+            ? '<div class="fld"><label>尺寸（只能从这几档里选）</label><select data-f="size" data-sizes="' + esc((curP.sizes || []).join(',')) + '" data-default="' + esc(curP.size || (curP.sizes || [])[0] || '') + '">' + sizeOptionsHtml(curP.sizes, c.size) + '</select></div>'
+            : '') +
+          (curP.i2iModels && curP.i2iModels.length
+            ? '<div class="fld"><label>图生图模型（真正决定画面的是这个）</label><input type="text" data-f="i2iModel" value="' + esc(c.i2iModel) + '" list="i-' + esc(id) + '" placeholder="' + esc(curP.i2iModel || '') + '" /><datalist id="i-' + esc(id) + '">' + (curP.i2iModels || []).map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></div>'
+            : '') +
+          (curP.voices && curP.voices.length
+            ? '<div class="fld"><label>音色</label><input type="text" data-f="voice" value="' + esc(c.voice) + '" placeholder="' + esc(curP.voices[0] || '') + '" /></div>'
+            : '') +
+          (curP.customUrl
+            ? '<div class="fld"><label>自定义 TTS 接口地址</label><input type="text" data-f="customUrl" value="' + esc(c.customUrl || '') + '" placeholder="https://…" /></div>'
+            : '') +
+        '</div>' +
+        '<div class="cap-actions">' +
+          '<button class="btn primary sm" data-act="apply">保存并切换</button>' +
+          '<button class="btn sm" data-act="test">测试这一家</button>' +
+        '</div>' +
+        '<div class="cap-note' + (c.keyMismatch ? ' err' : '') + '">' + esc(c.keyMismatch || c.hint) + '</div>' +
+        // 2026-12-10（评审 C-9 补充）：模型框留空 = 用这家的默认，输入框里就是空的、
+        // 只有 placeholder 里有名字 —— 用户会以为「没配模型」。这里补一句人话把答案写在界面上，
+        // 但**不**把默认名写进输入框（那会变成写死，以后换默认还得改配置）。
+        (id === 'image' && !c.model
+          ? '<div class="cap-note" data-defmodel="1">当前用的是 ' + esc(c.provider) + ' 的默认模型 ' + esc(curP.model || '') + '（留空即默认）</div>'
+          : '') +
+      '</div>';
+    });
+    box.innerHTML = html;
+    $('hubBadge').textContent = CAPS.filter(function (id) { return HUB.capabilities[id] && HUB.capabilities[id].keyPresent; }).length + ' / ' + CAPS.length + ' 项就绪';
+  }
+
+  /* ---------------- 渲染 Key 池 ---------------- */
+  function renderKeys() {
+    var box = $('keys');
+    if (!HUB) return;
+    var html = '';
+    (HUB.keyProviders || []).forEach(function (k) {
+      html += '<div class="keyrow" data-kp="' + esc(k.id) + '">' +
+        '<div><div class="kname">' + esc(k.short) + (k.present ? ' <span class="pill good">已配置 ' + esc(k.masked) + '</span>' : '') + '</div>' +
+        '<div class="kmeta">' + esc(k.label) + (k.needsKey ? '' : '（不需要 Key）') + '</div>' +
+        // 2026-12-14：后端 keyProviders 已带官网/控制台链接和提示，直接展示出来，
+        // 让用户能从这里一键去申请 Key，不用自己搜官网。
+        (k.console ? '<div class="kmeta"><a href="' + esc(k.console) + '" target="_blank" rel="noopener">去官网申请 Key</a></div>' : '') +
+        (k.hint ? '<div class="kmeta" style="font-size:11px;opacity:.85">' + esc(k.hint) + '</div>' : '') + '</div>' +
+        (k.needsKey
+          ? '<input type="password" data-f="key" placeholder="' + (k.present ? '要换就粘新的，留空不动' : '粘这把 Key（sk-…）') + '" autocomplete="off" />'
+          : '<div class="kmeta">本地 / 免费，不用填</div>') +
+        (k.needsKey ? '<button class="btn sm" data-act="savekey">保存</button>' : '<span></span>') +
+        (k.needsKey && k.present ? '<button class="btn sm danger" data-act="clearkey">清除</button>' : '<span></span>') +
+      '</div>';
+    });
+    box.innerHTML = html;
+  }
+
+  function render() { renderCaps(); renderKeys(); }
+
+  /* ---------------- 看视频（只读） ---------------- */
+  function renderVideo(v, why) {
+    var badge = $('videoBadge');
+    var ff = $('videoFfmpeg');
+    var asr = $('videoAsr');
+    var vis = $('videoVision');
+    var hint = $('videoHint');
+    if (!v) {
+      if (badge) { badge.textContent = '读不到状态'; badge.className = 'badge'; }
+      [ff, asr, vis].forEach(function (el) { if (el) el.textContent = '未知'; });
+      if (hint) {
+        hint.className = 'cap-note warnc';
+        // 多半是服务还没重启（新接口 /api/video/status 是这次才加的）
+        hint.textContent = why === 'missing'
+          ? '服务还没加载这个接口（刚更新的代码需要重启一次鲸鲸服务）。重启后刷新这页就能看到 ffmpeg / 语音识别 / 看图三项状态。'
+          : '状态读不到：' + (why || '接口没返回');
+      }
+      return;
+    }
+    var ok = function (el, text, good) {
+      if (!el) return;
+      el.innerHTML = '<span class="pill ' + (good ? 'good' : 'warn') + '">' +
+        (good ? '✓ ' : '! ') + esc(text) + '</span>';
+    };
+    ok(ff, v.ffmpeg ? '已找到' : '没找到 ffmpeg', Boolean(v.ffmpeg));
+    ok(asr, v.asrConfigured ? String(v.asrModel || '已配置') : '没配（没字幕就听不出来）', Boolean(v.asrConfigured));
+    ok(vis, v.visionConfigured ? '已配' : '没配（只剩画面没有描述）', Boolean(v.visionConfigured));
+
+    // 只算「能不能看得懂」：ffmpeg 是硬前提，ASR / 看图是加分项
+    var ready = Boolean(v.ffmpeg) && (Boolean(v.asrConfigured) || Boolean(v.visionConfigured));
+    if (badge) {
+      badge.textContent = ready ? '可用' : (v.ffmpeg ? '半可用' : '用不了');
+      // 2026-12-14 修复（t2#6）：原来两分支都是空串，"用不了"和"可用"长得一样。
+      // 给三档分别上色：可用=绿、半可用=黄、用不了=红（复用已有的 pill.good/warn/bad 配色）。
+      badge.className = 'badge pill ' + (ready ? 'good' : (v.ffmpeg ? 'warn' : 'bad'));
+    }
+    if (hint) {
+      if (!v.ffmpeg) {
+        hint.className = 'cap-note err';
+        hint.textContent = '缺 ffmpeg：抽不了帧也抽不出音频，视频会「看不成」。把 ffmpeg.exe 放到 runtime\\ffmpeg\\bin\\ 下，或在配置里填 video.ffmpegPath。';
+      } else if (!v.asrConfigured && !v.visionConfigured) {
+        hint.className = 'cap-note warnc';
+        hint.textContent = '没有语音识别 Key 也没有看图 Key：只能拿到标题和时长，视频里讲了什么她说不出来（会如实告诉你，不会瞎编）。去上面「服务商 Key」填一把阿里云百炼（语音识别）或智谱（看图）即可。';
+      } else if (!v.asrConfigured) {
+        hint.className = 'cap-note';
+        hint.textContent = '只配了看图：没有字幕的视频她只能看画面、听不到内容。补一把阿里云百炼 Key 就能转写了。';
+      } else if (!v.visionConfigured) {
+        hint.className = 'cap-note';
+        hint.textContent = '只配了语音识别：能听懂说了什么，但画面只能描述个大概。补一把智谱 Key（GLM-4V，免费额度够用）就能逐帧看画面。';
+      } else {
+        hint.className = 'cap-note okc';
+        hint.textContent = '三项都就绪：字幕/转写 + 关键帧画面都能拿到，长视频默认只看前 2 分钟语音。';
+      }
+    }
+  }
+
+  function loadVideoStatus() {
+    return getJson('/api/video/status').then(function (data) {
+      if (!data || !data.ok) {
+        // 404 = 服务还没重启（新接口还没加载）；其它 = 真报错
+        var msg = (data && data.error) || '';
+        renderVideo(null, /没有这个地址/.test(msg) ? 'missing' : msg);
+        return;
+      }
+      renderVideo(data.video || null);
+    }).catch(function (e) { renderVideo(null, String(e && e.message || e)); });
+  }
+
+  function loadHub() {
+    return getJson('/api/hub').then(function (data) {
+      if (!data || !data.ok) { toast('读不到能力中心：' + ((data && data.error) || '未知'), 'err'); return; }
+      HUB = data;
+      render();
+    });
+  }
+
+  /* ---------------- 事件 ---------------- */
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('button[data-act]') : null;
+    if (!btn) return;
+    var act = btn.getAttribute('data-act');
+    var capEl = btn.closest('.cap');
+    var keyEl = btn.closest('.keyrow');
+
+    if (act === 'apply' && capEl) {
+      var id = capEl.getAttribute('data-cap');
+      var pick = function (f) { var el = capEl.querySelector('[data-f="' + f + '"]'); return el ? el.value.trim() : undefined; };
+      btn.disabled = true;
+      var payload = { capability: id, provider: pick('provider') };
+      ['model', 'size', 'i2iModel', 'voice', 'customUrl'].forEach(function (f) {
+        var v = pick(f);
+        // 2026-12-10（评审 C-9）：尺寸 select 的「（用这家的默认）」那一项 value 是空串，
+        // 直接提交会把 image.size 写成 ""。这里换成这家的默认档位，配置里始终是个合法值。
+        if (f === 'size') {
+          var el = capEl.querySelector('[data-f="size"]');
+          if (el && el.tagName === 'SELECT' && !v) v = el.getAttribute('data-default') || '';
+        }
+        if (v !== undefined) payload[f] = v;
+      });
+      writeJson('/api/hub/use', payload).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { toast('没换成：' + (r.error || '未知'), 'err'); return; }
+        if (r.warning) toast(r.warning, 'err');
+        else toast('已切换：' + r.status.providerLabel + ' · ' + (r.status.model || '默认模型'), 'okc');
+        if (r.hub) { HUB = r.hub; render(); }
+      });
+      return;
+    }
+
+    if (act === 'test' && capEl) {
+      var cid = capEl.getAttribute('data-cap');
+      // 2026-12-14 修复（t2#1，P1）：后端 /api/hub/test 测的是「已保存」的配置
+      // （server.js:3931 capabilityCurrent / runtime.llm.probe / imageTargetOf）。
+      // 以前这里只传 capability，用户刚在下拉框选了别家、还没点「保存并切换」就点测试，
+      // 结果测的是旧配置却以为测的是刚选的。这里先比对未保存改动，有就明确提醒先保存。
+      var saved = HUB && HUB.capabilities[cid];
+      if (saved) {
+        var fields = ['provider', 'model', 'i2iModel', 'voice', 'customUrl'];
+        var dirty = false;
+        fields.forEach(function (f) {
+          var el = capEl.querySelector('[data-f="' + f + '"]');
+          if (!el) return;
+          var curV = String(el.value || '').trim();
+          var savedV = String(saved[f] == null ? '' : saved[f]).trim();
+          if (curV !== savedV) dirty = true;
+        });
+        if (dirty) {
+          toast('下拉框有还没保存的改动：测试用的是已保存的配置，先点「保存并切换」再测', 'err');
+          return;
+        }
+      }
+      btn.disabled = true;
+      btn.textContent = '测试中…';
+      writeJson('/api/hub/test', { capability: cid }).then(function (r) {
+        btn.disabled = false;
+        btn.textContent = '测试这一家';
+        var note = capEl.querySelector('.cap-note');
+        if (note) {
+          note.textContent = (r.detail || (r.ok ? '通了' : '不通')) + (r.ms ? '（' + r.ms + 'ms）' : '');
+          note.className = 'cap-note ' + (r.ok ? 'okc' : 'err');
+        }
+        toast(r.ok ? '通了' : '不通', r.ok ? 'okc' : 'err');
+      });
+      return;
+    }
+
+    if (act === 'savekey' && keyEl) {
+      var pid = keyEl.getAttribute('data-kp');
+      var inp = keyEl.querySelector('[data-f="key"]');
+      var val = inp ? inp.value.trim() : '';
+      if (!val) { toast('先把 Key 粘进来', 'err'); return; }
+      btn.disabled = true;
+      writeJson('/api/hub/keys', { provider: pid, apiKey: val }).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { toast('没存上：' + (r.error || '未知'), 'err'); return; }
+        toast('已保存「' + pid + '」的 Key ' + (r.key.masked || ''), 'okc');
+        if (inp) inp.value = '';
+        if (r.hub) { HUB = r.hub; render(); }
+      });
+      return;
+    }
+
+    if (act === 'clearkey' && keyEl) {
+      var pid2 = keyEl.getAttribute('data-kp');
+      if (!confirm('确定清掉「' + pid2 + '」的 Key？清掉后用到它的功能会立刻不能用。')) return;
+      writeJson('/api/hub/keys', { provider: pid2, clear: true }).then(function (r) {
+        if (!r.ok) { toast('没清掉：' + (r.error || '未知'), 'err'); return; }
+        toast('已清除「' + pid2 + '」的 Key', 'okc');
+        if (r.hub) { HUB = r.hub; render(); }
+      });
+      return;
+    }
+  });
+
+  // 换下拉框时，把模型名自动填成这家的默认（用户还能改）
+  document.addEventListener('change', function (ev) {
+    var sel = ev.target;
+    if (!sel || sel.getAttribute('data-f') !== 'provider') return;
+    var capEl = sel.closest('.cap');
+    if (!capEl || !HUB) return;
+    var id = capEl.getAttribute('data-cap');
+    var c = HUB.capabilities[id];
+    var p = (c.providers || []).filter(function (x) { return x.id === sel.value; })[0];
+    if (!p) return;
+    var mi = capEl.querySelector('[data-f="model"]');
+    if (mi) mi.value = p.model || '';
+    // 2026-12-10（评审 C-9）：尺寸现在是 select，换家以后要把选项整组换成新这家的档位，
+    // 不能只改 value（旧选项里没有新值 → select 会静默变成空白）。
+    var si = capEl.querySelector('[data-f="size"]');
+    if (si && si.tagName === 'SELECT') {
+      si.setAttribute('data-sizes', (p.sizes || []).join(','));
+      si.setAttribute('data-default', p.size || (p.sizes || [])[0] || '');
+      si.innerHTML = sizeOptionsHtml(p.sizes || [], p.size || '');
+    } else if (si) {
+      si.value = p.size || '';
+    }
+    var ii = capEl.querySelector('[data-f="i2iModel"]');
+    if (ii) ii.value = p.i2iModel || '';
+    var vi = capEl.querySelector('[data-f="voice"]');
+    if (vi) vi.value = (p.voices && p.voices[0]) || '';
+    var note = capEl.querySelector('.cap-note');
+    if (note) { note.textContent = p.note || c.hint; note.className = 'cap-note'; }
+  });
+
+  $('btnImport').addEventListener('click', function () {
+    var text = $('impText').value.trim();
+    if (!text) { toast('先把要导入的内容粘进来', 'err'); return; }
+    var btn = this;
+    btn.disabled = true;
+    // 2026-12-14 修复（t2#7）：下拉框选「只存 Key，不切能力」时传的是 capability:''，
+    // 但后端 server.js:3886 是 `body.capability || parsed.capability`，粘贴的 JSON 里如果自带
+    // capability/type/purpose/kind，就会被当 fallback 拿去切换能力 —— 违背用户"只导入不切换"的选择。
+    // 这里在下拉框为空时，先把粘贴 JSON 里的这几个键显式剥掉再发。
+    var impCap = $('impCap').value;
+    var sendText = text;
+    if (!impCap && (text.charAt(0) === '{' || text.charAt(0) === '[')) {
+      try {
+        var obj = JSON.parse(text);
+        var stripCap = function (o) {
+          if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+          ['capability', 'type', 'purpose', 'kind'].forEach(function (k) { delete o[k]; });
+          if (o.data && typeof o.data === 'object' && !Array.isArray(o.data)) stripCap(o.data);
+        };
+        stripCap(obj);
+        sendText = JSON.stringify(obj);
+      } catch (e) { /* 非法 JSON 交给后端报错，不在这里吞 */ }
+    }
+    writeJson('/api/hub/import', { text: sendText, capability: impCap }).then(function (r) {
+      btn.disabled = false;
+      var msg = $('impMsg');
+      if (!r.ok) {
+        msg.textContent = '没导入：' + (r.error || '未知');
+        msg.style.color = '#ffb3bf';
+        toast('没导入：' + (r.error || '未知'), 'err');
+        return;
+      }
+      msg.textContent = '已导入：' + (r.notes || []).join('；');
+      msg.style.color = '#9df5bb';
+      toast('导入成功', 'okc');
+      $('impText').value = '';
+      if (r.hub) { HUB = r.hub; render(); }
+    });
+  });
+
+  loadHub();
+  loadVideoStatus();
+})();
+</script>
+</body>
+</html>

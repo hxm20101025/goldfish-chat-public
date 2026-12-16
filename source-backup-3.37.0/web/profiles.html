@@ -1,0 +1,2370 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · 人物档案 / 记忆曲线</title>
+<link rel="stylesheet" href="/assets/common.css" />
+<style>
+  :root { --bg:#04121f; --card:rgba(10,36,58,.9); --line:rgba(120,210,255,.18); --text:#e6f8ff; --dim:#a9cfe4; --cyan:#57d6ff; --ok:#7ff0c0; --bad:#ffb3c0; --warn:#ffd479; --violet:#c9b3ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:var(--text);
+    background: radial-gradient(1200px 700px at 10% -10%, #0d3f63, transparent 60%), linear-gradient(180deg,#041625,#02101d); min-height:100dvh; }
+  .page-head { margin-bottom:10px; }
+  a { color:var(--cyan); }
+  main { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+  .card h2 { margin:0; font-size:15px; color:var(--cyan); font-weight:600; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tab { font-family:inherit; font-size:14px; color:var(--dim); background:rgba(10,36,58,.7); border:1px solid var(--line); border-radius:999px; padding:9px 18px; cursor:pointer; }
+  .tab:hover { color:var(--text); }
+  .tab.active { color:#04202f; background:linear-gradient(180deg,#8ee7ff,#57d6ff); border-color:transparent; font-weight:600; }
+  .split { display:grid; grid-template-columns:320px minmax(0,1fr); gap:14px; align-items:start; }
+  @media (max-width:860px) { .split { grid-template-columns:1fr; } }
+  /* 2026-11-26 审计修复（移动端 390px）：grid 子项默认 min-width:auto，
+     人物列表里一条长 wxid / 长备注会把左栏撑到 2000+ px，整页横向滚动
+     （实测 /profiles scrollWidth=2093，视口 390）。给容器和卡片补 0 下界。 */
+  main, .card, .split > *, .grid2 > *, .grid3 > * { min-width: 0; }
+  .pmeta, .pmate, .pname { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width:520px) {
+    body { padding:12px; }
+    .card { padding:14px 13px; border-radius:14px; }
+    .split { grid-template-columns:minmax(0,1fr); }
+    #peopleList { max-height:46vh; }
+  }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--dim); }
+  input[type=text], input[type=number], select, textarea { font-family:inherit; font-size:13.5px; color:var(--text); background:rgba(2,14,26,.75); border:1px solid var(--line); border-radius:10px; padding:9px 11px; outline:none; width:100%; }
+  textarea { min-height:72px; resize:vertical; line-height:1.6; }
+  input:focus, select:focus, textarea:focus { border-color:rgba(87,214,255,.55); }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .row.between { justify-content:space-between; }
+  button { font-family:inherit; font-size:13.5px; color:var(--text); background:rgba(87,214,255,.14); border:1px solid var(--line); border-radius:10px; padding:9px 14px; cursor:pointer; }
+  button:hover { background:rgba(87,214,255,.24); }
+  button.primary { background:rgba(87,214,255,.32); border-color:rgba(87,214,255,.5); }
+  button.danger { color:var(--bad); border-color:rgba(255,179,192,.35); background:rgba(255,120,140,.12); }
+  button:disabled { opacity:.62; cursor:not-allowed; }
+  .hint { color:var(--dim); font-size:12px; line-height:1.7; margin:6px 0 0; }
+  .mono { font-variant-numeric:tabular-nums; }
+  #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(10px); background:rgba(10,40,64,.96); border:1px solid var(--line); border-radius:12px; padding:10px 18px; font-size:13.5px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:86vw; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  input[type=range] { width:100%; accent-color:#57d6ff; }
+
+  /* 人物列表 */
+  .search { margin:10px 0 8px; }
+  .filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .filter { font-size:11.5px; padding:4px 9px; border-radius:999px; border:1px solid var(--line); background:rgba(3,20,34,.55); color:var(--dim); }
+  .filter.on { color:#04202f; background:linear-gradient(180deg,#8ee7ff,#57d6ff); border-color:transparent; font-weight:600; }
+  #peopleList { display:flex; flex-direction:column; gap:8px; max-height:66vh; overflow:auto; padding-right:4px; }
+  .person { text-align:left; width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(3,20,34,.6); }
+  .person.active { border-color:rgba(87,214,255,.65); background:rgba(87,214,255,.12); }
+  .pname { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; }
+  .pmeta { color:var(--dim); font-size:11.5px; margin-top:5px; display:flex; gap:10px; flex-wrap:wrap; }
+  .pmate { color:var(--dim); font-size:11.5px; margin-top:4px; opacity:.9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { font-size:10.5px; font-weight:400; padding:2px 7px; border-radius:999px; border:1px solid var(--line); color:var(--dim); }
+  .badge.master { color:#ffd479; border-color:rgba(255,212,121,.45); }
+  .badge.former { color:#c9b3ff; border-color:rgba(201,179,255,.45); }
+  .badge.enemy, .badge.rival { color:var(--bad); border-color:rgba(255,179,192,.4); }
+  .bars { display:flex; gap:4px; margin-top:7px; }
+  .bars i { display:block; height:4px; border-radius:2px; flex:1; background:rgba(255,255,255,.08); position:relative; overflow:hidden; }
+  .bars i b { position:absolute; inset:0 auto 0 0; border-radius:2px; }
+  .empty { color:var(--dim); font-size:13px; padding:14px 2px; }
+  .person-form { display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+  .slider-box { border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .slider-head { display:flex; justify-content:space-between; font-size:13px; color:var(--text); }
+  .score-hint { color:var(--dim); font-size:12px; line-height:1.7; }
+  .meta { color:var(--dim); font-size:11.5px; }
+
+  /* 「TA 在干什么」只读展示 */
+  .activity-line { display:flex; align-items:center; gap:10px; border:1px solid rgba(87,214,255,.35); background:rgba(87,214,255,.08); border-radius:12px; padding:10px 14px; font-size:13px; }
+  .activity-line[hidden] { display:none; }
+  .activity-label { color:var(--cyan); font-weight:600; white-space:nowrap; }
+  .activity-value { color:var(--text); }
+  /* 左侧列表里的「在干什么」一行 */
+  .pmate.pact { color:var(--cyan); }
+
+  /* 记忆概况 + 整理档案 */
+  .mem-strip { display:flex; gap:14px; flex-wrap:wrap; border:1px dashed rgba(120,210,255,.25); border-radius:12px; padding:10px 14px; font-size:12.5px; color:var(--dim); }
+  .mem-strip b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+  .insight-box { border:1px solid rgba(201,179,255,.35); background:rgba(201,179,255,.07); border-radius:12px; padding:12px 14px; }
+  .insight-box .row.between { gap:10px; }
+  .insight-box b { font-size:13.5px; }
+  .insight-box .meta { display:block; margin-top:3px; }
+
+  /* 小事 × 记忆曲线 */
+  .notes-card { border:1px solid rgba(127,240,192,.3); background:rgba(127,240,192,.05); border-radius:14px; padding:13px 15px; }
+  .notes-card h2 { color:var(--ok); }
+  .note-row { display:grid; grid-template-columns:minmax(0,1fr) 110px 52px auto; gap:12px; align-items:center; padding:10px 2px; border-bottom:1px dashed rgba(120,210,255,.12); }
+  .note-row:last-child { border-bottom:none; }
+  .note-text { font-size:13.5px; line-height:1.55; }
+  .note-meta { color:var(--dim); font-size:11.5px; margin-top:4px; }
+  .note-add { margin-top:12px; }
+  .note-add input { flex:1; min-width:160px; }
+  .note-add select { width:auto; }
+  .no-notes { color:var(--dim); font-size:13px; padding:10px 2px; }
+  /* 小事类别标记：大事醒目、玩笑一眼看出「别放心上」 */
+  .note-badge { display:inline-block; font-size:10.5px; line-height:1; padding:3px 6px; border-radius:8px; margin-right:6px; vertical-align:1px; border:1px solid transparent; }
+  .note-badge-大事 { color:#ffb56b; border-color:rgba(255,181,107,.45); background:rgba(255,181,107,.12); }
+  .note-badge-小事 { color:#7ff0c0; border-color:rgba(127,240,192,.35); background:rgba(127,240,192,.1); }
+  .note-badge-玩笑 { color:var(--dim); border-color:rgba(140,150,160,.35); background:rgba(140,150,160,.12); }
+  /* 硬性不回复开关 */
+  .noreply-box { border:1px solid rgba(255,120,120,.3); background:rgba(255,120,120,.05); border-radius:14px; padding:12px 15px; margin-top:12px; }
+  /* 2026-12-10 修复（评审 D-1）：上面全局 `label{flex-direction:column}` 会继承到这里，
+     而 .switch-line 是 label —— 漏写 flex-direction 时「复选框 + 文案」被竖着排，
+     4 个开关（🔒谁都不聊 / 拒绝时回一句 / 启用 / 🚫不回TA消息）都变成上下两行。
+     显式写死 row，不再依赖继承。 */
+  .switch-line { display:flex; flex-direction:row; align-items:center; gap:10px; cursor:pointer; }
+  .switch-line input { width:18px; height:18px; accent-color:#ff8080; }
+  .switch-line b { color:#ff9b9b; font-weight:600; }
+  .badge.noreply { color:#ff9b9b; border-color:rgba(255,120,120,.45); background:rgba(255,120,120,.1); }
+  .badge.bday { color:#ffc9e0; border-color:rgba(255,170,205,.45); background:rgba(255,170,205,.1); }
+  @media (max-width:700px) { .note-row { grid-template-columns:minmax(0,1fr) 80px; } .note-row .pct, .note-row .mem-acts { grid-column:auto; } .note-row .mem-acts { grid-column:1 / -1; } }
+
+  /* 记忆曲线 */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .stat b { display:block; font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--dim); font-size:12px; }
+  #curveChart { width:100%; height:auto; display:block; margin-top:8px; }
+  .filters-bar { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
+  .filters-bar select { width:auto; }
+  .filters-bar input { flex:1; min-width:140px; width:auto; }
+  .mem { display:grid; grid-template-columns:minmax(0,1fr) 110px 52px auto; gap:12px; align-items:center; padding:11px 2px; border-bottom:1px dashed rgba(120,210,255,.12); }
+  .mem:last-child { border-bottom:none; }
+  .mem-text { font-size:13.5px; }
+  .mem-meta { color:var(--dim); font-size:11.5px; margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .bar { height:6px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:3px; }
+  .pct { font-size:13px; text-align:right; font-variant-numeric:tabular-nums; }
+  .mem-acts { display:flex; gap:6px; }
+  .mem-acts button { padding:6px 9px; font-size:12px; }
+  .kind-chip { font-size:10.5px; padding:2px 8px; border-radius:999px; border:1px solid rgba(120,210,255,.3); color:var(--dim); white-space:nowrap; }
+  .kind-chip.note { color:var(--ok); border-color:rgba(127,240,192,.45); }
+  .kind-chip.event { color:var(--violet); border-color:rgba(201,179,255,.45); }
+  .kind-chip.manual { color:var(--warn); border-color:rgba(255,212,121,.45); }
+  .who-chip { font-size:10.5px; padding:2px 8px; border-radius:999px; background:rgba(87,214,255,.14); color:var(--cyan); white-space:nowrap; max-width:110px; overflow:hidden; text-overflow:ellipsis; }
+  .sim-banner { margin-top:10px; border:1px solid rgba(255,212,121,.4); background:rgba(255,212,121,.08); color:var(--warn); border-radius:10px; padding:9px 12px; font-size:12.5px; }
+  .sect-title { color:var(--cyan); font-size:13px; font-weight:600; margin:12px 0 2px; }
+  @media (max-width:700px) { .mem { grid-template-columns:minmax(0,1fr) 80px; } .mem-acts { grid-column:1 / -1; } }
+
+  /* ---------------- 随时间恢复（规则表） ---------------- */
+  .recover-head, .recover-row { display:grid; grid-template-columns:1.1fr 0.9fr 0.9fr 0.9fr 0.9fr 30px; gap:8px; align-items:center; }
+  .recover-head { font-size:11.5px; color:var(--dim); padding:0 2px 6px; }
+  .recover-row { margin-bottom:8px; }
+  .recover-row select, .recover-row input { width:100%; }
+  .recover-row .rec-del { padding:7px 0; font-size:13px; line-height:1; color:var(--bad); }
+  .recover-neg { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); font-size:12.5px; color:var(--dim); }
+  .recover-neg input { width:92px; }
+  .recover-empty { color:var(--dim); font-size:12.5px; padding:6px 2px; }
+  @media (max-width:700px) {
+    .recover-head { display:none; }
+    .recover-row { grid-template-columns:1fr 1fr; }
+    .recover-row .rec-rel { grid-column:1 / -1; }
+  }
+
+  /* ---------------- 2026-11-29 头像 + 结构化长相分析 ---------------- */
+  .avatar-row { display:flex; align-items:center; gap:14px; margin:4px 0 10px; flex-wrap:wrap; }
+  .avatar-box { width:76px; height:76px; border-radius:50%; flex:none; overflow:hidden; border:2px solid rgba(87,214,255,.55);
+    background:radial-gradient(circle at 50% 30%, #12405f, #061a2b); display:flex; align-items:center; justify-content:center;
+    color:var(--cyan); font-size:26px; font-weight:600; box-shadow:0 0 16px rgba(87,214,255,.25); }
+  .avatar-box img { width:100%; height:100%; object-fit:cover; }
+  .avatar-actions { display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .look-tags { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .look-tag { font-size:11px; padding:3px 9px; border-radius:999px; border:1px solid rgba(87,214,255,.3);
+    background:rgba(87,214,255,.08); color:var(--cyan); }
+
+  /* ---------------- 科技风人物关系图谱 · HUD / 赛博风 ---------------- */
+  .graph-wrap { position:relative; width:100%; border:1px solid rgba(87,214,255,.32); border-radius:6px;
+    background:radial-gradient(ellipse at 50% 48%, rgba(10,44,70,.9), rgba(1,7,14,.99) 74%);
+    overflow:hidden; min-height:540px;
+    box-shadow:inset 0 0 90px rgba(0,0,0,.75), inset 0 0 2px rgba(87,214,255,.45), 0 0 26px rgba(87,214,255,.07); }
+  .graph-wrap::before { content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(87,214,255,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(87,214,255,.05) 1px, transparent 1px),
+      linear-gradient(rgba(87,214,255,.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(87,214,255,.1) 1px, transparent 1px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px; }
+  .graph-wrap::after { content:""; position:absolute; left:0; right:0; height:1px; top:0; pointer-events:none; z-index:2;
+    background:linear-gradient(90deg, transparent, rgba(87,214,255,.85), transparent);
+    box-shadow:0 0 14px 2px rgba(87,214,255,.45); animation:graphScan 5.5s linear infinite; }
+  @keyframes graphScan { 0%{top:0;opacity:0} 6%{opacity:1} 94%{opacity:1} 100%{top:100%;opacity:0} }
+  #graphSvg { position:relative; display:block; width:100%; height:auto; z-index:1; }
+  /* HUD 装饰：标题 / 角标 / 雷达刻度 */
+  .hud-title { fill:#8ee7ff; font-size:13px; letter-spacing:3px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .hud-sub { fill:rgba(87,214,255,.5); font-size:10px; letter-spacing:2px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .hud-status { fill:#7ff0c0; font-size:10.5px; letter-spacing:1.5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .hud-corner { fill:none; stroke:rgba(87,214,255,.55); stroke-width:1.5; }
+  .radar-ring { fill:none; stroke:rgba(87,214,255,.14); stroke-width:1; stroke-dasharray:3 7; }
+  .radar-cross { stroke:rgba(87,214,255,.1); stroke-width:1; }
+  .radar-tick { fill:rgba(87,214,255,.38); font-size:9px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .radar-sweep { animation:radarSpin 9s linear infinite; }
+  @keyframes radarSpin { to { transform:rotate(360deg); } }
+  /* 连线：发光底层 + 能量流动光点 */
+  .g-edge-glow { fill:none; stroke-width:7; opacity:.25; filter:url(#gSoftGlow); }
+  .g-edge { stroke-width:1.6; }
+  .g-edge-group { cursor:pointer; }
+  .g-edge-group:hover .g-edge { stroke-width:3.2; }
+  .g-edge-group:hover .g-edge-glow { opacity:.55; stroke-width:10; }
+  .g-edge-flow { fill:none; stroke:#fff; stroke-width:2.2; stroke-dasharray:1 16; stroke-linecap:round;
+    animation:gFlow 2.4s linear infinite; opacity:.9; pointer-events:none; }
+  @keyframes gFlow { to { stroke-dashoffset:-34; } }
+  .g-edge-mark { fill:#04121f; stroke-width:1.5; pointer-events:none; }
+  .g-edge-label { fill:#eaffff; font-size:10.5px; text-anchor:middle; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    paint-order:stroke; stroke:#04121f; stroke-width:3.5px; pointer-events:none; }
+  .g-hintline { stroke:rgba(201,179,255,.3); stroke-width:1; stroke-dasharray:4 7; }
+  /* 节点：脉冲波纹 + 旋转轨道环 + 发光核心 + 状态灯 + 编号 */
+  .g-node { cursor:pointer; }
+  .node-pulse { fill:none; stroke-width:1; transform-box:fill-box; transform-origin:center;
+    animation:nodePulse 3s ease-out infinite; }
+  @keyframes nodePulse { 0%{transform:scale(.72);opacity:.85} 100%{transform:scale(1.95);opacity:0} }
+  .node-orbit { fill:none; stroke-width:1.3; stroke-dasharray:6 5; transform-box:fill-box; transform-origin:center;
+    animation:orbitSpin 12s linear infinite; }
+  @keyframes orbitSpin { to { transform:rotate(360deg); } }
+  .node-core { fill:url(#nodeGrad); stroke-width:1.6; }
+  .node-led { stroke:#04121f; stroke-width:1; }
+  .node-name { fill:var(--text); font-size:11px; text-anchor:middle; paint-order:stroke; stroke:#04121f; stroke-width:3px; }
+  .node-id { fill:rgba(87,214,255,.55); font-size:8.5px; text-anchor:middle; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:1px; }
+  .g-node text.g-face { fill:#eaffff; font-size:17px; text-anchor:middle; pointer-events:none; }
+  .g-node:hover .node-core { stroke-width:2.8; }
+  /* 2026-11-29 视图切换 / 可拖拽节点 / 离线科技风地图 */
+  .graph-toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:2px 0 10px; }
+  .graph-toolbar .btn.sel { border-color:#57d6ff; color:#8ee7ff; box-shadow:0 0 12px rgba(87,214,255,.3); background:rgba(87,214,255,.13); }
+  .graph-toolbar .spacer { flex:1; }
+  .graph-toolbar .mini { font-size:11px; color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .g-node { cursor:grab; }
+  .g-node.dragging { cursor:grabbing; }
+  .map-city { fill:rgba(87,214,255,.55); font-size:9px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-anchor:middle; }
+  .map-road { stroke:rgba(87,214,255,.12); stroke-width:1; fill:none; }
+  .map-land { fill:rgba(10,46,72,.36); stroke:rgba(87,214,255,.2); stroke-width:1.3; }
+  .map-grid { stroke:rgba(87,214,255,.06); stroke-width:1; }
+  .map-pin-line { stroke:rgba(87,214,255,.4); stroke-width:1; stroke-dasharray:2 3; }
+  .map-unknown { fill:rgba(255,140,160,.8); font-size:10px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  #mapLayer { cursor:grab; }
+  #mapLayer.dragging { cursor:grabbing; }
+  .g-tip { position:absolute; z-index:3; pointer-events:none; max-width:250px; padding:10px 12px; border-radius:6px;
+    background:rgba(3,16,28,.97); border:1px solid rgba(87,214,255,.55); font-size:12px; line-height:1.65;
+    box-shadow:0 0 20px rgba(87,214,255,.2), 0 8px 24px rgba(0,0,0,.55); opacity:0; transition:opacity .12s;
+    white-space:pre-line; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .g-tip.on { opacity:1; }
+  .g-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--dim); margin-top:8px; }
+  .g-legend i { display:inline-block; width:18px; height:2px; vertical-align:3px; margin-right:5px; }
+  .g-empty { color:var(--dim); font-size:13px; padding:20px; text-align:center; }
+  /* 2026-11-29 人与人关系：连线可点，点开看详情/编辑 */
+  .edge-panel { margin-top:12px; padding:14px 16px; border:1px solid rgba(87,214,255,.35); border-radius:10px;
+    background:linear-gradient(135deg, rgba(6,26,42,.96), rgba(3,14,24,.96)); }
+  .edge-panel[hidden] { display:none; }
+  .edge-panel h3 { margin:0 0 8px; font-size:15px; color:var(--text); }
+  .edge-people { font-size:14px; font-weight:600; color:#8ee7ff; margin-bottom:6px; letter-spacing:1px; }
+  .edge-detail { font-size:12.5px; line-height:1.8; color:var(--dim); }
+  .edge-detail b { color:var(--text); }
+  .edge-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .edge-form { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .edge-form label { display:block; font-size:11.5px; color:var(--dim); margin-bottom:4px; }
+  .edge-form input, .edge-form select, .edge-form textarea { width:100%; }
+  .edge-form .full { grid-column:1 / -1; }
+  .edge-form-actions { grid-column:1 / -1; display:flex; gap:8px; }
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>🗂️ 人物档案 · 记忆曲线</h1>
+  <small>她心里怎么看你 / 记得什么、什么时候忘</small>
+</div>
+
+<nav class="wbnav">
+  <a class="nav-brand" href="/"><img src="/assets/avatar.jpg" alt="鲸鲸" />对话</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item on" href="/profiles">档案 · 记忆</a>
+  <a class="nav-item" href="/accounts">账号</a>
+  <a class="nav-item" href="/persona">调教</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/stickers">表情</a>
+  <a class="nav-item" href="/tts">语音</a>
+  <a class="nav-item" href="/friends">好友</a>
+  <a class="nav-item" href="/moments">朋友圈</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/models">能力中心</a>
+
+  <a class="nav-item" href="/debug">控制台</a>
+</nav>
+
+<main>
+  <div class="tabs" role="tablist" aria-label="档案页签">
+    <button class="tab active" data-tab="people" type="button" role="tab" aria-selected="true" aria-controls="tab-people" id="tabbtn-people">👥 人物档案</button>
+    <button class="tab" data-tab="graph" type="button" role="tab" aria-selected="false" aria-controls="tab-graph" id="tabbtn-graph">🕸️ 关系图谱</button>
+    <button class="tab" data-tab="curve" type="button" role="tab" aria-selected="false" aria-controls="tab-curve" id="tabbtn-curve">🧠 记忆曲线</button>
+  </div>
+
+  <!-- ================= 人物档案 ================= -->
+  <section id="tab-people" role="tabpanel" aria-labelledby="tabbtn-people">
+    <div class="card" id="controlCard">
+      <div class="row between">
+        <h2>🎚️ 谁能跟她聊</h2>
+        <span class="meta" id="controlMeta">正在读…</span>
+      </div>
+      <p class="hint">
+        这里是<strong>硬性开关</strong>：关掉的人她一句话都不回（群里 @ 她也不理），好感、记忆照常记录，只是嘴上不搭理。
+        右边这个「谁都不聊」打开后，除了主人谁都不理 —— 主人自己永远不受影响，不然他就没法把开关关回去。
+      </p>
+
+      <label class="switch-line">
+        <input type="checkbox" id="cRefuseAll" />
+        <span><b>🔒 谁都不聊（只理主人）</b></span>
+      </label>
+      <label class="switch-line">
+        <input type="checkbox" id="cRefuseSpeak" />
+        <span>拒绝的时候<strong>回一句</strong>（不勾 = 完全不出声，省得对方一直追问）</span>
+      </label>
+      <label>拒绝时说的那句话
+        <input type="text" id="cRefuseLine" maxlength="60" placeholder="现在不太想聊天，晚点再说吧。" />
+      </label>
+
+      <div class="row between" style="margin-top:12px">
+        <h2 style="font-size:14px">不跟她聊的人</h2>
+        <span class="meta" id="cCount"></span>
+      </div>
+      <div class="row">
+        <input type="text" id="cAddName" placeholder="写昵称或 wxid，例如：眭儒恩" style="flex:1" />
+        <button class="primary" id="cAddBtn" type="button">＋ 加进来</button>
+      </div>
+      <div id="cList"><p class="empty">还没有关着谁。</p></div>
+      <p class="hint">
+        微信里也能直接说：<code>不要跟眭儒恩聊天</code> / <code>可以跟眭儒恩聊了</code> /
+        <code>谁都别聊了</code> / <code>可以聊了</code> / <code>不理谁了</code>。改的是同一份名单，重启也保留。
+      </p>
+
+      <div class="row between" style="margin-top:14px">
+        <h2 style="font-size:14px">对方刷屏就不理</h2>
+        <label class="switch-line" style="margin:0">
+          <input type="checkbox" id="rEnabled" />
+          <span>启用</span>
+        </label>
+      </div>
+      <p class="hint">
+        一直发同一条（<code>在吗</code><code>在吗</code><code>在吗</code>）或者一直发纯标点（<code>。</code><code>，</code><code>。</code>）就不接话。
+        只是这一条不回，不是永久拉黑 —— 他换句正经话照样能聊起来。
+      </p>
+      <div class="grid3">
+        <label>连着几条一样算刷屏 <input type="number" id="rSame" min="2" max="20" step="1" /></label>
+        <label>连着几条纯标点算刷屏 <input type="number" id="rPunct" min="2" max="20" step="1" /></label>
+        <label>多久之内连着发才算（分钟） <input type="number" id="rWindow" min="1" max="1440" step="1" /></label>
+      </div>
+      <div class="row">
+        <button class="primary" id="btnSaveControl" type="button">保存</button>
+        <button id="btnSaveRepeat" type="button">保存刷屏判定</button>
+        <span class="meta" id="controlSaveHint"></span>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <div class="row between">
+          <h2>认识的人</h2>
+          <button id="newPerson" type="button">＋ 新建</button>
+        </div>
+        <div class="search"><input type="text" id="searchPerson" placeholder="搜名字 / 外号 / 称呼" /></div>
+        <div class="filters" id="relFilters"></div>
+        <div id="peopleList"><p class="empty">正在翻档案…</p></div>
+        <p class="hint">前几任（前主人）、老朋友、仇人都能手动建；对方下次来说话时会自动按名字 / uid 对上号。</p>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2 id="editorTitle">选一个人</h2>
+          <span class="meta" id="editorMeta"></span>
+        </div>
+        <div id="emptyEditor" class="empty">左边点一个人，或者「＋ 新建」写一份新档案。</div>
+        <div id="personForm" class="person-form" hidden>
+          <div class="mem-strip" id="personMemStats" hidden></div>
+          <!-- 2026-11-29 人物头像 + 结构化长相分析 -->
+          <div class="avatar-row">
+            <div class="avatar-box" id="avatarBox">?</div>
+            <div class="avatar-actions">
+              <div class="row" style="gap:8px">
+                <button id="btnAvatarUpload" type="button">📷 传头像并识别长相</button>
+                <button id="btnAvatarRemove" type="button">移除头像</button>
+              </div>
+              <span class="meta" id="avatarHint">传一张 TA 的照片：存成头像，同时让视觉模型识别长相（要先点「保存档案」才生效）</span>
+              <div class="look-tags" id="lookTags"></div>
+            </div>
+          </div>
+          <input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp" hidden />
+          <div class="grid2">
+            <label>名字 <input type="text" id="pName" maxlength="40" placeholder="阿螈" /></label>
+            <label>关系 <select id="pRelation"></select></label>
+            <label>你怎么称呼 TA <input type="text" id="pAddress" maxlength="40" placeholder="例如：螈" /></label>
+            <label>你给 TA 起的外号（顿号分隔） <input type="text" id="pNicknames" maxlength="120" placeholder="小螈、螈哥" /></label>
+            <label>TA 叫你的外号（顿号分隔） <input type="text" id="pMyNicknames" maxlength="120" placeholder="小鲸鲸、鲸宝" /></label>
+          </div>
+          <label>下次见到 TA 可以说些什么 <input type="text" id="pTagline" maxlength="140" placeholder="问问他球拍最后换了 25 磅还是 27 磅" /></label>
+          <p class="hint" id="taglineHint">这句是她「下次见到 TA 时开口能用的那句话」，不是给 TA 贴的标签。默认每轮聊天结束都可能更新；只有设置了 taglineRefreshMinutes（间隔分钟），才会按间隔更新。你可以手写覆盖。</p>
+          <label>你对 TA 的看法（一个月写一次） <textarea id="pOpinion" maxlength="220" placeholder="嘴硬心软，说话冲但会记得我说过的话"></textarea></label>
+          <p class="hint" id="opinionHint">这是长期判断，不是这一两次聊天的情绪：默认一个月才重写一次。重写时会接着上个月那一条往下写，被换掉的旧看法不会丢——它会变成一条【小事】留在下面的记忆里。手写覆盖会重新起算这一个月。</p>
+          <div class="grid2">
+            <label>见到 TA 时的眼光 <select id="pGaze"></select></label>
+            <label>眼光补充（可不填） <input type="text" id="pGazeNote" maxlength="220" placeholder="例如：亲近和隔阂都有" /></label>
+          </div>
+          <p class="hint" id="gazeHint"></p>
+
+          <div class="grid2">
+            <label>生日（月-日，可不填） <input type="text" id="pBirthday" maxlength="14" placeholder="3月14日 或 03-14" /></label>
+            <label>TA 一般在线的时段 <input type="text" id="pOnline" readonly placeholder="聊得多一点才知道" /></label>
+          </div>
+          <p class="hint" id="birthdayHint">生日不用手填也行：TA 在聊天里说「我生日是 3 月 14 日」她就自己记下。到了那天她会主动发一句祝福，一天只发一次。右边的在线时段是照 TA 平时说话的钟点统计出来的，主动搭话会挑 TA 在线的时候。</p>
+
+          <div class="grid3">
+            <label>性别 <select id="pGender">
+              <option value="">（不知道）</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select></label>
+            <label>身高（cm） <input type="number" id="pHeight" min="80" max="250" step="1" placeholder="例如 175" /></label>
+            <label>住在哪里 <input type="text" id="pLocation" maxlength="60" placeholder="例如 上海市（写到城市/区就够了，别写到门牌）" /></label>
+          </div>
+          <div class="activity-line" id="pActivityBox" hidden>
+            <span class="activity-label">📌 TA 最近在干什么</span>
+            <span class="activity-value" id="pActivityText"></span>
+          </div>
+          <label>长什么样子 <textarea id="pAppearance" maxlength="300" placeholder="例如：短头发，戴黑框眼镜，说话时爱笑，喜欢穿深色外套"></textarea>
+            <p class="hint">这条只会往后补充、不会整段覆盖：新看到的样子（换了发型、新戴了帽子）会自动接在后面，已经记下的不会丢。</p>
+            <p class="hint">这几项也会自己长出来：TA 说「我一米七五」「我住在杭州」会当场记下；「TA 在干什么」是 TA 说「我去南京玩三天」这类话时自动记下的，到时间自动失效。</p>
+            <!-- 2026-11-27 用户要求：外貌不再从微信聊天里自动识别（那里表情包/别人的图混在一起会攒脏），
+                 改成在这里手动传一张 TA 的照片，识图后由你确认再写进去。 -->
+            <div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn" id="btnLookPhoto" type="button">📷 传一张 TA 的照片识别长相</button>
+              <span class="meta" id="lookPhotoHint">只描述长相，不判断身份；识别结果会先给你看，确认后才写进上面那栏</span>
+            </div>
+            <input type="file" id="lookPhotoFile" accept="image/png,image/jpeg,image/webp" hidden />
+
+          <div class="slider-box">
+            <div>
+              <div class="slider-head"><span>好感度</span><span class="mono" id="affVal">0</span></div>
+              <input type="range" id="pAffinity" min="-100" max="100" step="0.01" value="0" />
+            </div>
+            <div>
+              <div class="slider-head"><span>信任值</span><span class="mono" id="trustVal">0</span></div>
+              <input type="range" id="pTrust" min="-100" max="100" step="0.01" value="0" />
+            </div>
+            <div class="score-hint" id="scoreHint"></div>
+          </div>
+
+          <div class="insight-box">
+            <div class="row between">
+              <div>
+                <b>🗂 档案由对话记忆自主整理</b>
+                <span class="meta" id="insightMeta">还没整理过</span>
+              </div>
+              <button class="primary" id="btnInsight" type="button">🔄 从对话里整理一次</button>
+            </div>
+            <p class="hint">和她聊得多了，档案会自己长出来（称呼、看法、小事、好感信任都会归纳）；也可以现在就让她翻一遍最近的对话，自己捋一遍这份档案。</p>
+          </div>
+
+          <div class="noreply-box">
+            <label class="switch-line">
+              <input type="checkbox" id="pNoReply" />
+              <span><b>🚫 不回TA消息（硬性规则）</b></span>
+            </label>
+            <p class="hint">打开后她不会给这个人回话，也不会主动发消息给 TA——群里 @ 她也不理。好感、记忆照常记录，只是嘴上不搭理。这个开关只能手动改，自动归纳不会碰它。</p>
+          </div>
+
+          <div class="notes-card">
+            <div class="row between">
+              <h2>她记得关于 TA 的小事</h2>
+              <span class="meta" id="notesMeta"></span>
+            </div>
+            <p class="hint">每条小事都是一条真记忆：按遗忘曲线慢慢变模糊、到点要复习；跌破遗忘线就真的想不起来（能在「记忆曲线 → 已忘掉的」里捡回来）。分清大小和玩笑：<b>大事</b>长期记在心上，<b>小事</b>正常淡忘，<b>玩笑</b>别放心上、很快就忘。</p>
+            <div id="notesList"><p class="no-notes">还没有记下什么小事。在上面加一条，或者点「从对话里整理一次」让她自己记。</p></div>
+            <div class="row note-add">
+              <input type="text" id="newNote" maxlength="80" placeholder="再记一件，例如：生日是 5 月 12 日" />
+              <select id="noteImportance">
+                <option value="大事">大事（要紧事，长期记住）</option>
+                <option value="小事" selected>小事（日常，正常淡忘）</option>
+                <option value="玩笑">玩笑（别放心上，很快忘）</option>
+              </select>
+              <button id="addNote" type="button">记住</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <button class="primary" id="savePerson" type="button">保存档案</button>
+            <button class="danger" id="deletePerson" type="button">删除档案</button>
+            <span class="meta" id="personMeta"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⏳ 好感 / 信任随时间恢复：左边选关系，右边直接填数字（好感/信任两条线分开算） -->
+    <div class="card">
+      <div class="row between">
+        <h2>⏳ 好感 / 信任随时间恢复</h2>
+        <span class="meta" id="recoverMeta">气会消，亲近的人会自己升温</span>
+      </div>
+      <p class="hint">
+        <b>好感是好感，信任是信任</b>：好感是情绪，气会消、自己回升得快；
+        信任是对「这个人靠不靠谱」的判断，只能靠行动和时间慢慢赢回来（默认回升速率是好感的一半、负分淡得更慢）。
+        左边选关系，右边分别填好感 / 信任的「每小时回升多少」和「回升上限」（0 = 不恢复）。
+        负分另算：每 N 小时向 0 淡一点，0 封顶。改完点保存，<b>立刻生效</b>。
+      </p>
+      <div class="recover-head"><span>关系</span><span>好感 · 每小时</span><span>好感 · 上限</span><span>信任 · 每小时</span><span>信任 · 上限</span><span></span></div>
+      <div id="recoverRules"></div>
+      <div class="recover-neg">
+        <b>负分淡化</b>
+        <span>好感</span><input type="number" id="negEveryHours" min="0.01" max="8760" step="0.01" value="2" /><span>小时</span>
+        <span>+</span><input type="number" id="negPerStep" min="0" max="100" step="0.01" value="0.01" />
+        <span>，封顶</span><input type="number" id="negCap" min="-100" max="100" step="0.01" value="0" />
+      </div>
+      <div class="recover-neg">
+        <b>负分淡化</b>
+        <span>信任</span><input type="number" id="negTrustEveryHours" min="0.01" max="8760" step="0.01" value="4" /><span>小时</span>
+        <span>+</span><input type="number" id="negTrustPerStep" min="0" max="100" step="0.01" value="0.005" />
+        <span>，封顶</span><input type="number" id="negTrustCap" min="-100" max="100" step="0.01" value="0" />
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="saveRecovery" type="button">💾 保存恢复规则</button>
+        <button id="resetRecovery" type="button">恢复默认</button>
+        <span class="meta" id="recoverSaveMeta"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2026-11-29 科技风人物关系图谱 ================= -->
+  <section id="tab-graph" role="tabpanel" aria-labelledby="tabbtn-graph" hidden>
+    <div class="card">
+      <div class="row between">
+        <h2>🕸️ 人物关系图谱 · 人和人</h2>
+        <span class="meta" id="graphMeta">正在连网…</span>
+      </div>
+      <p class="hint">
+        每个人都是一个节点，<b style="color:#8ee7ff">蓝色的线 = 两个人之间的关系</b>（朋友 / 同学 / 家人…）。<b>点一条线</b>看详情、编辑——比如「Rttttttttte 和 <已脱敏-姓名> 是朋友，初中就认识」。
+        淡紫虚线是她旁听到的「A 和 B 熟」；点一个头像跳到那个人档案。
+      </p>
+      <div class="graph-toolbar">
+        <button class="btn sel" id="viewRadarBtn" type="button">◎ 雷达视图</button>
+        <button class="btn" id="viewMapBtn" type="button">▦ 地图视图</button>
+        <span class="mini" id="graphHint">节点可拖动；点线看关系详情</span>
+        <span class="spacer"></span>
+        <button class="btn" id="graphResetBtn" type="button">↺ 重置位置</button>
+      </div>
+      <div class="graph-wrap" id="graphWrap">
+        <svg id="graphSvg" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-label="人物关系图谱"></svg>
+        <div class="g-tip" id="graphTip"></div>
+      </div>
+      <div class="g-legend">
+        <span><i style="background:rgba(87,214,255,.7)"></i>人与人的关系（点线看详情）</span>
+        <span><i style="background:rgba(201,179,255,.7)"></i>旁听的关系</span>
+        <span>◎ 头像 = 档案里传过的照片</span>
+        <span>还没有连线？在下面「＋ 新增关系」加一条</span>
+      </div>
+      <div class="edge-panel" id="edgePanel" hidden>
+        <div class="edge-people" id="edgePeople"></div>
+        <div class="edge-detail" id="edgeDetail"></div>
+        <div class="edge-actions" id="edgeViewActions">
+          <button class="btn" id="edgeEditBtn" type="button">✏️ 编辑</button>
+          <button class="btn" id="edgeDeleteBtn" type="button">🗑️ 删除关系</button>
+          <button class="btn" id="edgeCloseBtn" type="button">关闭</button>
+        </div>
+        <div class="edge-form" id="edgeForm" hidden>
+          <label>两个人
+            <select id="edgeA"></select>
+          </label>
+          <label>和
+            <select id="edgeB"></select>
+          </label>
+          <label>关系类型
+            <select id="edgeType"></select>
+          </label>
+          <label>什么时候认识
+            <input id="edgeSince" type="text" maxlength="40" placeholder="初中 / 2023年 / 大学室友" />
+          </label>
+          <label class="full">怎么认识的 / 备注
+            <textarea id="edgeHow" rows="2" maxlength="160" placeholder="同桌、一起打游戏、邻居…"></textarea>
+          </label>
+          <div class="edge-form-actions">
+            <button class="btn primary" id="edgeSaveBtn" type="button">保存关系</button>
+            <button class="btn" id="edgeCancelBtn" type="button">取消</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px; text-align:right;">
+        <button class="btn primary" id="edgeAddBtn" type="button">＋ 新增关系</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 记忆曲线 ================= -->
+  <section id="tab-curve" role="tabpanel" aria-labelledby="tabbtn-curve" hidden>
+    <div class="stats" id="curveStats"></div>
+
+    <div class="card">
+      <div class="row between">
+        <h2>艾宾浩斯遗忘曲线</h2>
+        <span class="meta" id="curveFormula">R = k / ((log10(t / S))^c + k)</span>
+      </div>
+      <p class="hint">这是 1885 年艾宾浩斯用无意义音节测出来的曲线：20 分钟忘掉四成、1 天只剩三成、一个月剩两成。
+        这里用它算每条长期记忆的保留率，掉到阈值以下就真的想不起来（归档，可恢复）。复习会把记忆强度拉高，下一次能撑更久。<br />
+        聊天上下文属于短期工作记忆，仍按窗口条数（<code>chat.historyTurns</code>）走；这里管的是会被长期记住的事（包括档案里的每一条小事）。</p>
+      <svg id="curveChart" viewBox="0 0 680 270" role="img" aria-label="遗忘曲线图"></svg>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <h2>长期记忆</h2>
+        <div class="row">
+          <select id="simDays" style="width:auto">
+            <option value="0">现在</option>
+            <option value="3">模拟 3 天后</option>
+            <option value="7">模拟 7 天后</option>
+            <option value="30">模拟 30 天后</option>
+            <option value="90">模拟 90 天后</option>
+          </select>
+          <button id="tickNow" type="button">执行一次遗忘扫描</button>
+        </div>
+      </div>
+      <div class="filters-bar">
+        <select id="fPerson"><option value="">所有人</option></select>
+        <select id="fKind">
+          <option value="">全部类型</option>
+          <option value="note">小事（档案）</option>
+          <option value="fact">事实</option>
+          <option value="event">事件</option>
+          <option value="manual">手动记的</option>
+          <option value="import">导入</option>
+          <option value="preference">偏好</option>
+          <option value="promise">约定</option>
+        </select>
+        <select id="fStatus">
+          <option value="">全部状态</option>
+          <option value="clear">记得很清楚</option>
+          <option value="fresh">记得</option>
+          <option value="fading">有点模糊</option>
+          <option value="vague">快忘了</option>
+        </select>
+        <input type="text" id="fSearch" placeholder="搜记忆内容 / 谁说的" />
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="newMemory" placeholder="手动记一条，例如：主人怕黑" style="flex:1;min-width:200px" />
+        <select id="newImportance" style="width:auto">
+          <option value="1">一般</option>
+          <option value="2" selected>重要</option>
+          <option value="3">刻骨铭心</option>
+        </select>
+        <button id="addMemory" type="button">记住</button>
+      </div>
+      <div id="simBanner"></div>
+      <div id="curveList" style="margin-top:8px"><p class="empty">正在读取记忆…</p></div>
+      <div id="forgottenBox" style="margin-top:14px"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const state = {
+  people: [], relations: [], gazes: [], editing: null, filterRelation: '', curve: null, simDays: 0,
+  curveFilter: { person: '', kind: '', status: '', q: '' }, insightBusy: false, recovery: null,
+  pendingAvatar: '', pendingLookAnalysis: [],
+  graphView: 'radar',          // 'radar' | 'map'（2026-11-29 两种形态）
+  graphPositions: {},          // 雷达里每个人被拖到的位置（localStorage 持久化）
+  mapView: { x: 0, y: 0, k: 1 }, // 地图视图的平移/缩放
+};
+const KIND_LABEL = { fact: '事实', preference: '偏好', promise: '约定', event: '事件', manual: '手动', import: '导入', note: '小事' };
+const STATUS_TEXT = { clear: '清楚', fresh: '记得', fading: '有点模糊', vague: '快忘了', would_forget: '马上要忘' };
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+async function api(path, body) {
+  // 2026-11-27：服务端 /api/config 等写接口要求本站页面头，统一带上
+  const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const d = await r.json().catch(() => ({ ok: false, error: '返回不是 JSON' }));
+  if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+function fmtWhen(ts) {
+  if (!ts) return '';
+  const diff = Date.now() - Number(ts);
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前';
+  if (diff < 30 * 86400000) return Math.floor(diff / 86400000) + ' 天前';
+  return new Date(ts).toLocaleDateString('zh-CN');
+}
+/** 今天的 YYYY-MM-DD（和服务端 lastBirthdayWish 的格式对齐） */
+function todayStr() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+/** 这个时间戳是不是今天（档案 tagline「每轮可更新/按 taglineRefreshMinutes 间隔」提示用） */
+function isToday(ts) {
+  if (!ts) return false;
+  const d = new Date(Number(ts));
+  if (Number.isNaN(d.getTime())) return false;
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+}
+/** 过了几个整天（看法「一个月写一次」的提示用） */
+function daysSince(ts) {
+  if (!ts) return 0;
+  return Math.floor((Date.now() - Number(ts)) / 86400000);
+}
+function fmtNext(ms) {
+  if (ms <= 0) return '已到复习点';
+  if (ms < 3600000) return Math.round(ms / 60000) + ' 分钟后复习';
+  if (ms < 86400000) return Math.round(ms / 3600000) + ' 小时后复习';
+  return Math.round(ms / 86400000) + ' 天后复习';
+}
+function retColor(pct) {
+  return pct >= 80 ? 'var(--ok)' : pct >= 55 ? 'var(--cyan)' : pct >= 35 ? 'var(--warn)' : 'var(--bad)';
+}
+
+/* ---------------- 2026-11-29 科技风人物关系图谱 ----------------
+ * 所有人往中心（鲸鲸）连一条线：绿=亲近/信任，红=疏远/戒备，线越粗光点越快=越强；
+ * 再从档案里的 network（旁听到的「A 和 B 熟」）画紫色虚线交叉连。
+ * 纯 SVG + CSS 动画，不引第三方库；头像走 /api/profiles/avatar。
+ */
+/* ---------------- 2026-11-29 人与人关系图谱（点对点，不是以鲸鲸为中心） ----------------
+ * 每个已建档的人 = 一个节点；state.edges 里的每条「A 和 B 是朋友」= 一条连线。
+ * 点连线 → 详情面板（关系类型 / 什么时候认识 / 怎么认识 / 备注），可编辑删除。
+ * 旁听到的「A 和 B 熟」（network）画成淡紫虚线，仅提示，不能编辑。
+ */
+let graphPos = {};   // 渲染时记下每个人坐标，供详情/悬浮复用
+
+/* ---- 位置持久化：雷达里拖过的人 / 视图 / 地图变换存 localStorage，刷新不丢 ---- */
+const GRAPH_STORE = 'whale-graph-view-v1';
+function loadGraphStore() {
+  try {
+    const d = JSON.parse(localStorage.getItem(GRAPH_STORE) || '{}');
+    state.graphView = d.view === 'map' ? 'map' : 'radar';
+    state.graphPositions = d.positions && typeof d.positions === 'object' ? d.positions : {};
+    state.mapView = d.mapView && Number.isFinite(d.mapView.k)
+      ? { x: Number(d.mapView.x) || 0, y: Number(d.mapView.y) || 0, k: Math.min(2.4, Math.max(0.7, d.mapView.k)) }
+      : { x: 0, y: 0, k: 1 };
+  } catch { /* 读不到就用默认 */ }
+}
+function saveGraphStore() {
+  try {
+    localStorage.setItem(GRAPH_STORE, JSON.stringify({
+      view: state.graphView, positions: state.graphPositions, mapView: state.mapView,
+    }));
+  } catch { /* 隐私模式下写不了，忽略 */ }
+}
+function syncViewButtons() {
+  $('viewRadarBtn').classList.toggle('sel', state.graphView === 'radar');
+  $('viewMapBtn').classList.toggle('sel', state.graphView === 'map');
+  $('graphHint').textContent = state.graphView === 'radar'
+    ? '节点可拖动 · 点线看关系详情 · 位置自动记住'
+    : '拖动平移 · 滚轮缩放 · 按档案地址定位（没写地址的人不落点）';
+}
+
+/* ---- 从档案地址里认城市 → 地图上的相对坐标（离线示意图，不联网） ----
+   只认常见城市/区县关键词，匹配不到的人不落点（宁可不标，也不瞎放）。 */
+const MAP_CITIES = [
+  { re: /上海|嘉定|安亭|泽普路/, name: '上海', x: 760, y: 300, label: '上海 · 嘉定' },
+  { re: /杭州|余杭|西湖区/, name: '杭州', x: 690, y: 360, label: '杭州' },
+  { re: /北京|海淀|朝阳|中关村/, name: '北京', x: 690, y: 150, label: '北京' },
+  { re: /广州|天河|深圳|南山|广东/, name: '广州/深圳', x: 620, y: 470, label: '珠三角' },
+  { re: /成都|锦江|四川/, name: '成都', x: 420, y: 340, label: '成都' },
+  { re: /南京|鼓楼|江苏/, name: '南京', x: 720, y: 270, label: '南京' },
+  { re: /武汉|洪山|湖北/, name: '武汉', x: 560, y: 330, label: '武汉' },
+  { re: /西安|雁塔|陕西/, name: '西安', x: 480, y: 280, label: '西安' },
+];
+function locatePerson(p) {
+  const text = [p.location, p.address].filter(Boolean).join(' ') + ' ';
+  // 「去学校的路上了」这种动态行程不算常驻地址
+  if (/路上|想去|准备去|打算|旅游|出差/.test(text) && !/上海|杭州|北京|广州|深圳|成都|南京|武汉|西安/.test(text)) return null;
+  for (const c of MAP_CITIES) if (c.re.test(text)) return c;
+  return null;
+}
+
+function renderGraph() {
+  syncViewButtons();
+  if (state.graphView === 'map') return renderMap();
+  return renderRadar();
+}
+
+/* 拖动时只挪一个节点里的图形元素（不整页重绘，否则 pointer capture 会断） */
+function moveNodeGraphics(g, pos) {
+  const x = pos.x.toFixed(1), y = pos.y.toFixed(1);
+  const r = 19;
+  g.querySelectorAll('.node-pulse,.node-orbit,.node-core').forEach((c) => { c.setAttribute('cx', x); c.setAttribute('cy', y); });
+  const faceTxt = g.querySelector('text.g-face');
+  if (faceTxt) { faceTxt.setAttribute('x', x); faceTxt.setAttribute('y', (pos.y + 6).toFixed(1)); }
+  const faceImg = g.querySelector('image');
+  if (faceImg) { faceImg.setAttribute('x', (pos.x - r + 3).toFixed(1)); faceImg.setAttribute('y', (pos.y - r + 3).toFixed(1)); }
+  const led = g.querySelector('.node-led');
+  if (led) { led.setAttribute('cx', (pos.x + r * 0.72).toFixed(1)); led.setAttribute('cy', (pos.y - r * 0.72).toFixed(1)); }
+  const nm = g.querySelector('.node-name');
+  if (nm) { nm.setAttribute('x', x); nm.setAttribute('y', (pos.y + r + 15).toFixed(1)); }
+  const id = g.querySelector('.node-id');
+  if (id) { id.setAttribute('x', x); id.setAttribute('y', (pos.y + r + 26).toFixed(1)); }
+  const clip = document.getElementById('nc_' + String(g.getAttribute('data-pid')).replace(/[^a-zA-Z0-9]/g, '_'));
+  if (clip) { const c = clip.querySelector('circle'); if (c) { c.setAttribute('cx', x); c.setAttribute('cy', y); } }
+}
+/* 拖动时按新坐标重画连线组与标签（保留 hover/点击绑定） */
+function redrawEdgesFor(edges, positions, byId, cross, svg) {
+  const labelEls = [...svg.querySelectorAll('.g-edge-label')];
+  edges.forEach((e, i) => {
+    const pa = positions[e.a], pb = positions[e.b];
+    if (!pa || !pb) return;
+    if (labelEls[i]) {
+      const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+      labelEls[i].setAttribute('x', mx.toFixed(1));
+      labelEls[i].setAttribute('y', (my - 12).toFixed(1));
+    }
+    const grp = svg.querySelector('.g-edge-group[data-edge="' + i + '"]');
+    if (!grp) return;
+    const x1 = pa.x.toFixed(1), y1 = pa.y.toFixed(1), x2 = pb.x.toFixed(1), y2 = pb.y.toFixed(1);
+    grp.querySelectorAll('line').forEach((ln) => {
+      ln.setAttribute('x1', x1); ln.setAttribute('y1', y1);
+      ln.setAttribute('x2', x2); ln.setAttribute('y2', y2);
+    });
+    const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+    const mark = grp.querySelector('.g-edge-mark');
+    if (mark) {
+      mark.setAttribute('x', (mx - 4).toFixed(1)); mark.setAttribute('y', (my - 4).toFixed(1));
+      mark.setAttribute('transform', 'rotate(45 ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ')');
+    }
+  });
+  // 旁听虚线也跟着动
+  const hintEls = [...svg.querySelectorAll('.g-hintline')];
+  let hi = 0;
+  Object.keys(positions).forEach((pid) => {
+    ((byId[pid] && byId[pid].network) || []).forEach(() => { hi += 1; });
+  });
+  void hintEls; void hi; // 旁听线数量少，拖动时保持原样；整页重绘时会重算
+}
+
+function renderRadar() {
+  const people = (state.people || []).filter((p) => p && p.name);
+  const edges = state.edges || [];
+  const svg = $('graphSvg');
+  const tip = $('graphTip');
+  const meta = $('graphMeta');
+  const escAttr = esc;
+  const byId = {};
+  people.forEach((p) => { byId[p.id] = p; });
+
+  meta.textContent = people.length + ' 人 · ' + edges.length + ' 条关系';
+
+  // HUD 底图：雷达环 + 十字准线 + 旋转扫描扇 + 四角框 + 头部标题/状态栏
+  const CX = 500, CY = 320;
+  const RMAX = 268;
+  let hud = '<defs>'
+    + '<radialGradient id="nodeGrad"><stop offset="0%" stop-color="#0e3a58"/><stop offset="70%" stop-color="#08263d"/><stop offset="100%" stop-color="#04121f"/></radialGradient>'
+    + '<linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="rgba(87,214,255,0)"/><stop offset="100%" stop-color="rgba(87,214,255,.22)"/></linearGradient>'
+    + '<filter id="gSoftGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>'
+    + '</defs>';
+  hud += '<g class="radar-bg">';
+  [70, 140, 210, 268].forEach((r) => { hud += '<circle class="radar-ring" cx="' + CX + '" cy="' + CY + '" r="' + r + '"/>'; });
+  hud += '<line class="radar-cross" x1="' + (CX - RMAX) + '" y1="' + CY + '" x2="' + (CX + RMAX) + '" y2="' + CY + '"/>'
+    + '<line class="radar-cross" x1="' + CX + '" y1="' + (CY - RMAX) + '" x2="' + CX + '" y2="' + (CY + RMAX) + '"/>'
+    + '<path class="radar-sweep" d="M ' + CX + ' ' + CY + ' L ' + (CX + RMAX) + ' ' + CY + ' A ' + RMAX + ' ' + RMAX + ' 0 0 0 ' + (CX + RMAX * 0.866) + ' ' + (CY - RMAX * 0.5) + ' Z" fill="url(#sweepGrad)" style="transform-origin:' + CX + 'px ' + CY + 'px"/>'
+    + [0, 90, 180, 270].map((d) => '<text class="radar-tick" x="' + (CX + Math.cos(d * Math.PI / 180) * (RMAX + 12)) + '" y="' + (CY + Math.sin(d * Math.PI / 180) * (RMAX + 12) + 3) + '" text-anchor="middle">' + d + '°</text>').join('')
+    + '</g>';
+  // 四角 HUD 框
+  [[30, 18, 1, 1], [970, 18, -1, 1], [30, 602, 1, -1], [970, 602, -1, -1]].forEach(([x, y, sx, sy]) => {
+    hud += '<path class="hud-corner" d="M ' + x + ' ' + (y + sy * 16) + ' L ' + x + ' ' + y + ' L ' + (x + sx * 16) + ' ' + y + '"/>';
+  });
+  hud += '<text class="hud-title" x="30" y="42">PERSON-NET // 人物关系图谱</text>'
+    + '<text class="hud-sub" x="30" y="58">SOCIAL TOPOLOGY · P2P LINK MATRIX</text>'
+    + '<text class="hud-status" x="970" y="42" text-anchor="end">● LINK ACTIVE</text>'
+    + '<text class="hud-sub" x="970" y="58" text-anchor="end">NODES ' + people.length + ' / EDGES ' + edges.length + '</text>';
+
+  if (!people.length) {
+    svg.innerHTML = hud + '<text x="500" y="320" text-anchor="middle" fill="#a9cfe4" font-size="15">还没有人物档案，先在「人物档案」里建几个</text>';
+    return;
+  }
+
+  // 环形布局：人越多圈越大；有连线的节点稍微往里聚，孤立的人留外圈。
+  // 2026-11-29：拖过的人用保存的位置（localStorage），没拖过的人按环形排。
+  const R = Math.min(230, 85 + people.length * 10);
+  const deg = {};
+  edges.forEach((e) => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; });
+  graphPos = {};
+  people.forEach((p, i) => {
+    const a = (Math.PI * 2 * i) / people.length - Math.PI / 2;
+    const rr = R - Math.min(38, (deg[p.id] || 0) * 9);
+    const saved = state.graphPositions[p.id];
+    graphPos[p.id] = (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y))
+      ? { x: Math.min(990, Math.max(10, saved.x)), y: Math.min(610, Math.max(10, saved.y)) }
+      : { x: CX + Math.cos(a) * rr, y: CY + Math.sin(a) * rr };
+  });
+  const nodeR = () => 19;
+
+  // 每两个人之间的关系连线（可点）
+  let links = '';
+  let linkLabels = '';
+  edges.forEach((e, i) => {
+    const pa = graphPos[e.a], pb = graphPos[e.b];
+    if (!pa || !pb) return;
+    const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+    const na = byId[e.a], nb = byId[e.b];
+    const label = (na ? na.name : e.a) + ' ↔ ' + (nb ? nb.name : e.b)
+      + '：' + (e.type || '关系') + (e.since ? '（' + e.since + '）' : '');
+    const x1 = pa.x.toFixed(1), y1 = pa.y.toFixed(1), x2 = pb.x.toFixed(1), y2 = pb.y.toFixed(1);
+    // 连线分组：发光底线 + 主线 + 流动光点 + 中点菱形标记 + 类型标签，整组可点
+    links += '<g class="g-edge-group" data-edge="' + i + '">'
+      + '<line class="g-edge-glow" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#57d6ff"/>'
+      + '<line class="g-edge" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="rgba(87,214,255,.7)"><title>' + escAttr(label) + '</title></line>'
+      + '<line class="g-edge-flow" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>'
+      + '<rect class="g-edge-mark" x="' + (mx - 4).toFixed(1) + '" y="' + (my - 4).toFixed(1) + '" width="8" height="8" rx="1" transform="rotate(45 ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ')" stroke="#57d6ff"/>'
+      + '</g>';
+    linkLabels += '<text class="g-edge-label" x="' + mx.toFixed(1) + '" y="' + (my - 12).toFixed(1) + '">' + escAttr((e.type || '关系') + (e.since ? '·' + e.since : '')) + '</text>';
+  });
+
+  // 旁听关系（network）：淡紫虚线，只提示，名字对得上档案就连
+  const byName = {};
+  people.forEach((p) => { byName[String(p.name).trim()] = p.id; });
+  let cross = '';
+  let loose = 0;
+  people.forEach((p) => {
+    (p.network || []).forEach((n) => {
+      const name = typeof n === 'string' ? n : (n && n.name) || '';
+      const hint = typeof n === 'object' && n.hint ? n.hint : '';
+      const otherId = byName[name.trim()];
+      if (otherId && graphPos[p.id] && graphPos[otherId] && otherId !== p.id) {
+        const a = graphPos[p.id], b = graphPos[otherId];
+        cross += '<line class="g-hintline" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1)
+          + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '"><title>' + escAttr(p.name + ' 和 ' + name + ' 熟' + (hint ? '（' + hint + '）' : '')) + '</title></line>';
+      } else if (name.trim()) {
+        loose += 1;
+      }
+    });
+  });
+  if (loose) meta.textContent += ' · ' + loose + ' 条旁听的人还没建档';
+
+  // 节点
+  let nodes = '';
+  let clips = '';
+  people.forEach((p, i) => {
+    const { x, y } = graphPos[p.id];
+    const r = nodeR();
+    const rel = REL_BADGE[p.relation] || '';
+    const relColor = rel === 'master' ? '#ffd479' : rel === 'enemy' || rel === 'rival' ? '#ff8ca0' : rel === 'former' ? '#c9b3ff' : '#57d6ff';
+    const clipId = 'nc_' + String(p.id).replace(/[^a-zA-Z0-9]/g, '_');
+    const face = p.avatar
+      ? '<image href="/api/profiles/avatar?f=' + encodeURIComponent(p.avatar) + '" x="' + (x - r + 3).toFixed(1) + '" y="' + (y - r + 3).toFixed(1) + '" width="' + (r * 2 - 6).toFixed(1) + '" height="' + (r * 2 - 6).toFixed(1) + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + clipId + ')" />'
+      : '<text class="g-face" x="' + x.toFixed(1) + '" y="' + (y + 6).toFixed(1) + '">' + escAttr(String(p.name).slice(0, 1)) + '</text>';
+    clips += '<clipPath id="' + clipId + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r - 3) + '" /></clipPath>';
+    const info = escAttr(p.name) + '｜' + escAttr(p.relationLabel || '') + '\n好感 ' + fmtScore(p.affinity) + ' · 信任 ' + fmtScore(p.trust) + '\n' + escAttr(p.lookText || '');
+    const nid = String(p.id).replace(/[^a-zA-Z0-9]/g, '_').slice(-8).toUpperCase();
+    nodes += '<g class="g-node" data-info="' + info + '" data-pid="' + escAttr(p.id) + '">'
+      + '<circle class="node-pulse" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" stroke="' + relColor + '" style="animation-delay:' + (i % 6) * 0.5 + 's"/>'
+      + '<circle class="node-orbit" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r + 6) + '" stroke="' + relColor + '" style="animation-delay:' + (i % 7) * 0.4 + 's"/>'
+      + '<circle class="node-core" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" stroke="' + relColor + '"/>'
+      + face
+      + '<circle class="node-led" cx="' + (x + r * 0.72).toFixed(1) + '" cy="' + (y - r * 0.72).toFixed(1) + '" r="2.6" fill="' + relColor + '"/>'
+      + '<text class="node-name" x="' + x.toFixed(1) + '" y="' + (y + r + 15).toFixed(1) + '">' + escAttr(String(p.name).slice(0, 8)) + '</text>'
+      + '<text class="node-id" x="' + x.toFixed(1) + '" y="' + (y + r + 26).toFixed(1) + '">ID:' + nid + '</text>'
+      + '</g>';
+  });
+
+  svg.innerHTML = hud + clips + cross + links + linkLabels + nodes;
+
+  // 悬浮提示 + 拖动（2026-11-29：节点能自己活动，不再钉死在环上）
+  svg.querySelectorAll('.g-node').forEach((g) => {
+    g.addEventListener('mouseenter', (ev) => {
+      if (g._drag) return;
+      tip.textContent = g.getAttribute('data-info') || '';
+      tip.classList.add('on');
+      const wrap = $('graphWrap').getBoundingClientRect();
+      const mx = ev.clientX - wrap.left, my = ev.clientY - wrap.top;
+      tip.style.left = Math.min(mx + 14, wrap.width - 250) + 'px';
+      tip.style.top = Math.max(4, my - 40) + 'px';
+    });
+    g.addEventListener('mouseleave', () => { if (!g._drag) tip.classList.remove('on'); });
+    g.addEventListener('click', () => {
+      if (g._moved) return; // 拖完不当成点击跳档案
+      const p = people.find((x) => x.id === g.getAttribute('data-pid'));
+      if (p) { showTab('people'); editPerson(p); }
+    });
+    // 拖拽：把 SVG 屏幕坐标换算回 viewBox 坐标
+    g.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      g.setPointerCapture(ev.pointerId);
+      g._drag = { startX: ev.clientX, startY: ev.clientY, moved: false };
+      g.classList.add('dragging');
+      tip.classList.remove('on');
+    });
+    g.addEventListener('pointermove', (ev) => {
+      if (!g._drag) return;
+      const rect = svg.getBoundingClientRect();
+      const sx = 1000 / rect.width, sy = 620 / rect.height;
+      const dx = (ev.clientX - g._drag.startX) * sx;
+      const dy = (ev.clientY - g._drag.startY) * sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) g._drag.moved = true;
+      const pid = g.getAttribute('data-pid');
+      const pos = graphPos[pid];
+      pos.x = Math.min(985, Math.max(15, pos.x + dx));
+      pos.y = Math.min(600, Math.max(15, pos.y + dy));
+      g._drag.startX = ev.clientX; g._drag.startY = ev.clientY;
+      // 实时更新这个节点的所有子图形 + 相关连线/标签（不整页重绘，保住拖拽手感）
+      moveNodeGraphics(g, pos);
+      redrawEdgesFor(edges, graphPos, byId, [], svg);
+      state.graphPositions[pid] = { x: pos.x, y: pos.y };
+    });
+    const endDrag = () => {
+      if (!g._drag) return;
+      g._moved = g._drag.moved;
+      g._drag = null;
+      g.classList.remove('dragging');
+      saveGraphStore();
+      setTimeout(() => { g._moved = false; }, 50);
+    };
+    g.addEventListener('pointerup', endDrag);
+    g.addEventListener('pointercancel', endDrag);
+  });
+  // 点连线 → 看详情（点在整组任意一层都能触发）
+  svg.querySelectorAll('.g-edge-group').forEach((g) => {
+    g.addEventListener('click', () => openEdgeDetail(edges[Number(g.getAttribute('data-edge'))]));
+  });
+}
+
+/* ---- 离线科技风地图视图（2026-11-29）----
+   按档案里的 location/address 认城市，把人标在示意图上；没写地址的人不落点。
+   地图可拖动平移、滚轮缩放；同一城市的人彼此连线，沿用关系图的颜色/点击详情。 */
+function renderMap() {
+  const people = (state.people || []).filter((p) => p && p.name);
+  const edges = state.edges || [];
+  const svg = $('graphSvg');
+  const tip = $('graphTip');
+  const meta = $('graphMeta');
+  const escAttr = esc;
+  const byId = {};
+  people.forEach((p) => { byId[p.id] = p; });
+
+  const located = people.filter((p) => locatePerson(p));
+  const unknown = people.length - located.length;
+  meta.textContent = people.length + ' 人 · ' + located.length + ' 人有地址 · ' + edges.length + ' 条关系';
+
+  // 公共 defs + HUD 框（和雷达一致的外壳）
+  const CX = 500, CY = 320;
+  let hud = '<defs>'
+    + '<radialGradient id="nodeGrad"><stop offset="0%" stop-color="#0e3a58"/><stop offset="70%" stop-color="#08263d"/><stop offset="100%" stop-color="#04121f"/></radialGradient>'
+    + '<linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="rgba(87,214,255,0)"/><stop offset="100%" stop-color="rgba(87,214,255,.22)"/></linearGradient>'
+    + '<filter id="gSoftGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>'
+    + '</defs>';
+  hud += '<g class="radar-bg">';
+  [[30, 18, 1, 1], [970, 18, -1, 1], [30, 602, 1, -1], [970, 602, -1, -1]].forEach(([x, y, sx, sy]) => {
+    hud += '<path class="hud-corner" d="M ' + x + ' ' + (y + sy * 16) + ' L ' + x + ' ' + y + ' L ' + (x + sx * 16) + ' ' + y + '"/>';
+  });
+  hud += '<text class="hud-title" x="30" y="42">PERSON-MAP // 人物地址图谱</text>'
+    + '<text class="hud-sub" x="30" y="58">OFFLINE SCHEMATIC · 按档案地址定位</text>'
+    + '<text class="hud-status" x="970" y="42" text-anchor="end">● GEO LOCKED</text>'
+    + '<text class="hud-sub" x="970" y="58" text-anchor="end">LOCATED ' + located.length + ' / ' + people.length + '</text>'
+    + '</g>';
+
+  // 底图：简化海岸线/区块 + 经纬网格（纯装饰，示意用）
+  let land = '';
+  [
+    'M 600 90 L 820 90 L 860 200 L 800 430 L 700 540 L 560 470 L 540 300 Z',
+    'M 300 230 L 470 200 L 520 330 L 430 450 L 300 400 Z',
+    'M 120 120 L 260 100 L 300 260 L 180 320 L 100 240 Z',
+  ].forEach((d) => { land += '<path class="map-land" d="' + d + '"/>'; });
+  let grid = '';
+  for (let gx = 60; gx < 1000; gx += 80) grid += '<line class="map-grid" x1="' + gx + '" y1="70" x2="' + gx + '" y2="600"/>';
+  for (let gy = 80; gy < 620; gy += 80) grid += '<line class="map-grid" x1="20" y1="' + gy + '" x2="980" y2="' + gy + '"/>';
+
+  // 城市锚点 + 人名（同一城市的人围绕锚点小范围散开，避免重叠）
+  const cityGroups = {};
+  located.forEach((p) => { const c = locatePerson(p); (cityGroups[c.name] = cityGroups[c.name] || []).push({ p, c }); });
+  const mapPos = {};
+  let cityMarks = '';
+  Object.keys(cityGroups).forEach((name) => {
+    const grp = cityGroups[name];
+    const c = grp[0].c;
+    cityMarks += '<circle cx="' + c.x + '" cy="' + c.y + '" r="4" fill="#57d6ff" opacity=".8"/>'
+      + '<circle class="radar-ring" cx="' + c.x + '" cy="' + c.y + '" r="12"/>'
+      + '<text class="map-city" x="' + c.x + '" y="' + (c.y - 18) + '">' + escAttr(c.label) + '</text>';
+    grp.forEach((it, i) => {
+      const ang = (Math.PI * 2 * i) / grp.length;
+      const rr = grp.length === 1 ? 0 : 26;
+      mapPos[it.p.id] = { x: c.x + Math.cos(ang) * rr, y: c.y + Math.sin(ang) * rr + 14 };
+    });
+  });
+
+  // 节点（复用雷达的发光核心/脉冲；头像/首字）
+  let clips = '', nodes = '';
+  located.forEach((p, i) => {
+    const { x, y } = mapPos[p.id];
+    const r = 15;
+    const rel = REL_BADGE[p.relation] || '';
+    const relColor = rel === 'master' ? '#ffd479' : rel === 'enemy' || rel === 'rival' ? '#ff8ca0' : rel === 'former' ? '#c9b3ff' : '#57d6ff';
+    const clipId = 'mc_' + String(p.id).replace(/[^a-zA-Z0-9]/g, '_');
+    const face = p.avatar
+      ? '<image href="/api/profiles/avatar?f=' + encodeURIComponent(p.avatar) + '" x="' + (x - r + 3).toFixed(1) + '" y="' + (y - r + 3).toFixed(1) + '" width="' + (r * 2 - 6) + '" height="' + (r * 2 - 6) + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + clipId + ')"/>'
+      : '<text class="g-face" x="' + x.toFixed(1) + '" y="' + (y + 6).toFixed(1) + '">' + escAttr(String(p.name).slice(0, 1)) + '</text>';
+    clips += '<clipPath id="' + clipId + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r - 3) + '"/></clipPath>';
+    const info = escAttr(p.name) + '｜' + escAttr(p.relationLabel || '') + '\n住：' + escAttr(String(p.location || '未写地址')) + '\n' + escAttr(p.lookText || '');
+    nodes += '<g class="g-node" data-info="' + info + '" data-pid="' + escAttr(p.id) + '">'
+      + '<circle class="node-pulse" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" stroke="' + relColor + '" style="animation-delay:' + (i % 6) * 0.5 + 's"/>'
+      + '<circle class="node-core" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" stroke="' + relColor + '"/>'
+      + face
+      + '<text class="node-name" x="' + x.toFixed(1) + '" y="' + (y + r + 13).toFixed(1) + '">' + escAttr(String(p.name).slice(0, 8)) + '</text>'
+      + '</g>';
+  });
+
+  // 人和人关系：同一城市才画连线（跨城连线会糊成蜘蛛网）
+  let links = '', linkLabels = '';
+  edges.forEach((e, i) => {
+    const pa = mapPos[e.a], pb = mapPos[e.b];
+    if (!pa || !pb) return;
+    const na = byId[e.a], nb = byId[e.b];
+    if (!na || !nb || locatePerson(na).name !== locatePerson(nb).name) return;
+    const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+    const x1 = pa.x.toFixed(1), y1 = pa.y.toFixed(1), x2 = pb.x.toFixed(1), y2 = pb.y.toFixed(1);
+    links += '<g class="g-edge-group" data-edge="' + i + '">'
+      + '<line class="g-edge-glow" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#57d6ff"/>'
+      + '<line class="g-edge" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="rgba(87,214,255,.7)"/>'
+      + '<line class="g-edge-flow" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>'
+      + '</g>';
+    linkLabels += '<text class="g-edge-label" x="' + mx.toFixed(1) + '" y="' + (my - 10).toFixed(1) + '">' + escAttr((e.type || '关系') + (e.since ? '·' + e.since : '')) + '</text>';
+  });
+
+  const v = state.mapView;
+  svg.innerHTML = hud + '<g id="mapLayer" transform="translate(' + v.x + ' ' + v.y + ') scale(' + v.k + ')">'
+    + grid + land + cityMarks + links + linkLabels + clips + nodes + '</g>'
+    + (unknown ? '<text class="map-unknown" x="30" y="592">' + unknown + ' 人没写地址（在档案里填「住哪儿」即可落点）</text>' : '');
+
+  // 悬浮提示 + 点击详情
+  svg.querySelectorAll('.g-node').forEach((g) => {
+    g.addEventListener('mouseenter', (ev) => {
+      tip.textContent = g.getAttribute('data-info') || '';
+      tip.classList.add('on');
+      const wrap = $('graphWrap').getBoundingClientRect();
+      tip.style.left = Math.min(ev.clientX - wrap.left + 14, wrap.width - 250) + 'px';
+      tip.style.top = Math.max(4, ev.clientY - wrap.top - 40) + 'px';
+    });
+    g.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    g.addEventListener('click', () => {
+      const p = located.find((x) => x.id === g.getAttribute('data-pid'));
+      if (p) { showTab('people'); editPerson(p); }
+    });
+  });
+  svg.querySelectorAll('.g-edge-group').forEach((g) => {
+    g.addEventListener('click', () => openEdgeDetail(edges[Number(g.getAttribute('data-edge'))]));
+  });
+
+  // 地图平移 + 缩放
+  const layer = svg.querySelector('#mapLayer');
+  let pan = null;
+  layer.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('.g-node')) return; // 节点交给上面的拖动/点击
+    ev.preventDefault();
+    pan = { x: ev.clientX, y: ev.clientY, vx: v.x, vy: v.y };
+    layer.setPointerCapture(ev.pointerId);
+    layer.classList.add('dragging');
+  });
+  layer.addEventListener('pointermove', (ev) => {
+    if (!pan) return;
+    const rect = svg.getBoundingClientRect();
+    v.x = pan.vx + (ev.clientX - pan.x) * 1000 / rect.width;
+    v.y = pan.vy + (ev.clientY - pan.y) * 620 / rect.height;
+    layer.setAttribute('transform', 'translate(' + v.x + ' ' + v.y + ') scale(' + v.k + ')');
+  });
+  const endPan = () => { pan = null; layer.classList.remove('dragging'); saveGraphStore(); };
+  layer.addEventListener('pointerup', endPan);
+  layer.addEventListener('pointercancel', endPan);
+  svg.onwheel = (ev) => {
+    ev.preventDefault();
+    v.k = Math.min(2.4, Math.max(0.7, v.k + (ev.deltaY < 0 ? 0.12 : -0.12)));
+    layer.setAttribute('transform', 'translate(' + v.x + ' ' + v.y + ') scale(' + v.k + ')');
+    saveGraphStore();
+  };
+}
+
+/* ---- 关系详情 / 编辑面板 ---- */
+let edgeEditing = null;
+function nameOf(id) {
+  const p = (state.people || []).find((x) => x.id === id);
+  return p ? p.name : id;
+}
+function openEdgeDetail(edge) {
+  if (!edge) return;
+  edgeEditing = edge;
+  $('edgeForm').hidden = true;
+  $('edgeViewActions').hidden = false;
+  $('edgePeople').textContent = nameOf(edge.a) + '  ↔  ' + nameOf(edge.b);
+  const bits = ['<b>关系：</b>' + esc(edge.type || '关系')];
+  if (edge.since) bits.push('<b>什么时候认识：</b>' + esc(edge.since));
+  if (edge.how) bits.push('<b>怎么认识的 / 备注：</b>' + esc(edge.how));
+  if (edge.note) bits.push('<b>补充：</b>' + esc(edge.note));
+  $('edgeDetail').innerHTML = bits.join('<br>');
+  $('edgePanel').hidden = false;
+}
+function fillEdgeForm(edge) {
+  const opts = (state.people || []).map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
+  const types = (state.edgeTypes || ['朋友', '同学', '家人', '其他']).map((t) => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  $('edgeA').innerHTML = opts; $('edgeB').innerHTML = opts; $('edgeType').innerHTML = types;
+  const e = edge || {};
+  const setSel = (id, val) => { const el = $(id); if (val && [...el.options].some((o) => o.value === val)) el.value = val; };
+  setSel('edgeA', e.a);
+  setSel('edgeB', e.b);
+  setSel('edgeType', e.type || '朋友');
+  $('edgeSince').value = e.since || '';
+  $('edgeHow').value = e.how || '';
+  $('edgeForm').hidden = false;
+  $('edgeViewActions').hidden = true;
+  $('edgePanel').hidden = false;
+}
+async function saveEdge() {
+  try {
+    const body = {
+      a: $('edgeA').value, b: $('edgeB').value, type: $('edgeType').value,
+      since: $('edgeSince').value.trim(), how: $('edgeHow').value.trim(),
+    };
+    const d = await api('/api/profiles', Object.assign({ action: 'edge-put' }, body));
+    state.edges = d.edges || state.edges;
+    $('edgeForm').hidden = true;
+    renderGraph();
+    if (d.edge) openEdgeDetail(d.edge);
+    toast('关系已保存');
+  } catch (e) { toast('保存失败：' + e.message); }
+}
+async function deleteEdge() {
+  if (!edgeEditing) return;
+  if (!confirm('删除这条关系？')) return;
+  try {
+    const d = await api('/api/profiles', { action: 'edge-remove', a: edgeEditing.a, b: edgeEditing.b });
+    state.edges = d.edges || [];
+    $('edgePanel').hidden = true;
+    edgeEditing = null;
+    renderGraph();
+    toast('关系已删除');
+  } catch (e) { toast('删除失败：' + e.message); }
+}
+function bindGraphToolbar() {
+  $('viewRadarBtn').addEventListener('click', () => { state.graphView = 'radar'; saveGraphStore(); renderGraph(); });
+  $('viewMapBtn').addEventListener('click', () => { state.graphView = 'map'; saveGraphStore(); renderGraph(); });
+  $('graphResetBtn').addEventListener('click', () => {
+    if (!confirm('重置所有节点位置、地图缩放回默认？')) return;
+    state.graphPositions = {};
+    state.mapView = { x: 0, y: 0, k: 1 };
+    saveGraphStore();
+    renderGraph();
+  });
+}
+function bindEdgePanel() {
+  $('edgeAddBtn').addEventListener('click', () => { edgeEditing = null; fillEdgeForm(null); });
+  $('edgeEditBtn').addEventListener('click', () => fillEdgeForm(edgeEditing));
+  $('edgeDeleteBtn').addEventListener('click', deleteEdge);
+  $('edgeCloseBtn').addEventListener('click', () => { $('edgePanel').hidden = true; });
+  $('edgeSaveBtn').addEventListener('click', saveEdge);
+  $('edgeCancelBtn').addEventListener('click', () => {
+    $('edgeForm').hidden = true;
+    if (edgeEditing) $('edgeViewActions').hidden = false;
+  });
+}
+
+/* ---------------- 标签页 ---------------- */
+function showTab(name) {
+  for (const t of document.querySelectorAll('.tab')) {
+    const on = t.dataset.tab === name;
+    t.classList.toggle('active', on);
+    // 2026-11-25 审计修复（F35）：Tab 状态同步给读屏器
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    // 2026-11-26 复查修复（R3 E145）：roving tabindex —— 只有当前页签能 Tab 到
+    t.tabIndex = on ? 0 : -1;
+  }
+  for (const id of ['people', 'graph', 'curve']) $('tab-' + id).hidden = id !== name;
+  if (name === 'curve') loadCurve();
+  else if (name === 'graph') loadPeople(true).then(renderGraph);
+  else loadPeople(true);
+}
+for (const tab of document.querySelectorAll('.tab')) {
+  tab.addEventListener('click', () => {
+    showTab(tab.dataset.tab);
+    if (history.replaceState) history.replaceState(null, '', '#' + tab.dataset.tab);
+  });
+  // 2026-11-26 复查修复（R3 E145）：左右方向键在页签间切换（无障碍常识）
+  tab.addEventListener('keydown', (ev) => {
+    const order = ['people', 'graph', 'curve'];
+    const i = order.indexOf(tab.dataset.tab);
+    if (i < 0) return;
+    let next = -1;
+    if (ev.key === 'ArrowRight') next = (i + 1) % order.length;
+    else if (ev.key === 'ArrowLeft') next = (i - 1 + order.length) % order.length;
+    else if (ev.key === 'Home') next = 0;
+    else if (ev.key === 'End') next = order.length - 1;
+    if (next < 0) return;
+    ev.preventDefault();
+    showTab(order[next]);
+    const btn = document.getElementById('tabbtn-' + order[next]);
+    if (btn) btn.focus();
+    if (history.replaceState) history.replaceState(null, '', '#' + order[next]);
+  });
+}
+{
+  const initial = String(location.hash || '').replace('#', '');
+  if (['people', 'graph', 'curve'].includes(initial)) showTab(initial);
+}
+
+/* ================= 人物档案 ================= */
+const REL_BADGE = { master: 'master', former_master: 'former', enemy: 'enemy', rival: 'rival' };
+function scoreWord(n, kind) {
+  n = Number(n) || 0;
+  if (kind === 'trust') {
+    if (n >= 90) return '完全信任，什么都能说';
+    if (n >= 75) return '几乎完全信任';
+    if (n >= 55) return '挺信任，愿意交底';
+    if (n >= 35) return '比较信任，会说真心话';
+    if (n >= 15) return '还算信得过，但留一手';
+    if (n > -15) return '谈不上信不信';
+    if (n > -35) return '有一点点防着';
+    if (n > -55) return '有点防着，不交底';
+    if (n > -75) return '基本不信';
+    if (n > -90) return '很防着，先想三遍';
+    return '一个字都不信';
+  }
+  if (n >= 90) return '很喜欢，愿意做很多';
+  if (n >= 75) return '挺喜欢，愿意多做一点';
+  if (n >= 55) return '有好感，想多亲近';
+  if (n >= 35) return '有点好感，愿意亲近';
+  if (n >= 15) return '印象不错，处得挺舒服';
+  if (n > -15) return '没什么特别感觉';
+  if (n > -35) return '有一点点距离感';
+  if (n > -55) return '有点反感，不太想搭理';
+  if (n > -75) return '很反感，看到就烦';
+  if (n > -90) return '烦透了，能避就避';
+  return '恨透了';
+}
+
+/** 好感/信任显示：两位小数，但去掉末尾无意义的 0（38 → 38，72.35 → 72.35） */
+function fmtScore(n) {
+  const v = Number(n) || 0;
+  const s = v.toFixed(2);
+  return s.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+}
+
+function barColor(v, trust) {
+  const n = Number(v) || 0;
+  if (n >= 40) return 'var(--ok)';
+  if (n >= 0) return trust ? '#9be7ff' : 'var(--cyan)';
+  if (n > -50) return 'var(--warn)';
+  return 'var(--bad)';
+}
+
+function renderFilters() {
+  if (!state.relations.length || !state.people.length) { $('relFilters').innerHTML = ''; return; }
+  const counts = {};
+  for (const p of state.people) counts[p.relation] = (counts[p.relation] || 0) + 1;
+  const items = [{ key: '', label: '全部', n: state.people.length }]
+    .concat(state.relations.filter((r) => counts[r.key] > 0).map((r) => ({ key: r.key, label: r.label, n: counts[r.key] })));
+  $('relFilters').innerHTML = items.map((it) =>
+    '<button type="button" class="filter' + (state.filterRelation === it.key ? ' on' : '') + '" data-rel="' + esc(it.key) + '">' +
+    esc(it.label) + ' ' + it.n + '</button>').join('');
+}
+
+function renderPeople() {
+  const q = $('searchPerson').value.trim().toLowerCase();
+  const list = state.people.filter((p) => {
+    if (state.filterRelation && p.relation !== state.filterRelation) return false;
+    if (!q) return true;
+    return [p.name, p.address, p.tagline, p.lookText || '', p.location || '', ...(p.nicknames || []), ...(p.myNicknames || [])].join(' ').toLowerCase().includes(q);
+  });
+  if (!list.length) {
+    $('peopleList').innerHTML = '<p class="empty">' + (state.people.length ? '这个筛选下没有人' : '还没有档案。点「＋ 新建」写一份，或者等对方来说句话。') + '</p>';
+    return;
+  }
+  $('peopleList').innerHTML = list.map((p) => {
+    const rel = REL_BADGE[p.relation] || '';
+    const aw = Math.round((Number(p.affinity) + 100) / 2);
+    const tw = Math.round((Number(p.trust) + 100) / 2);
+    const mem = p.memory && p.memory.items ? '<span>记忆 ' + p.memory.items + ' 条' + (p.memory.notes ? '（小事 ' + p.memory.notes + '）' : '') + '</span>' : '';
+    const avatar = p.avatar
+      ? '<img src="/api/profiles/avatar?f=' + encodeURIComponent(p.avatar) + '" style="width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid rgba(87,214,255,.5);flex:none" alt="" />'
+      : '';
+    return '<button class="person' + (state.editing === p.id ? ' active' : '') + '" data-id="' + esc(p.id) + '" type="button">' +
+      '<div class="pname">' + avatar + esc(p.name) + '<span class="badge ' + rel + '">' + esc(p.relationLabel || '') + '</span>' +
+      (p.noReply ? '<span class="badge noreply" title="不回TA消息（硬性规则）">🚫 不回</span>' : '') +
+      (p.birthday ? '<span class="badge bday" title="生日 ' + esc(p.birthdayText || p.birthday) + '，那天她会主动发祝福">🎂 ' + esc(p.birthdayText || p.birthday) + '</span>' : '') + '</div>' +
+      '<div class="pmeta"><span>眼光 ' + esc(p.gazeLabel || p.gaze || '—') + '</span><span>好感 ' + fmtScore(p.affinity) + '</span><span>信任 ' + fmtScore(p.trust) + '</span>' +
+      (Number(p.heartNow) > 0 ? '<span title="她的记忆里关于你的事被想起来过 ' + Number(p.memoryHits || 0) + ' 次">在意 ' + Math.round(p.heartNow) + '</span>' : '') +
+      (p.onlineText ? '<span title="照 TA 平时说话的钟点统计出来的在线时段">在线 ' + esc(p.onlineText) + '</span>' : '') +
+      mem + '</div>' +
+      (p.lookText ? '<div class="pmate" title="档案里记下的样子">🧍 ' + esc(p.lookText) + '</div>' : '') +
+      (p.activityText && p.activityText.text ? '<div class="pmate pact" title="TA 最近在干什么（到点自动归档成小事）">📌 ' + esc(p.activityText.text) + '</div>' : '') +
+      '<div class="bars"><i title="好感"><b style="width:' + aw + '%;background:' + barColor(p.affinity) + '"></b></i><i title="信任"><b style="width:' + tw + '%;background:' + barColor(p.trust, true) + '"></b></i></div>' +
+      '</button>';
+  }).join('');
+}
+
+function fillSelect(el, items, selected, emptyLabel) {
+  el.innerHTML = (emptyLabel ? '<option value="">' + esc(emptyLabel) + '</option>' : '') +
+    items.map((it) => '<option value="' + esc(it.key || it.label) + '"' + ((it.key || it.label) === selected ? ' selected' : '') + '>' + esc(it.label) + '</option>').join('');
+}
+
+function currentGazeHint() {
+  const v = $('pGaze').value;
+  const g = state.gazes.find((x) => x.label === v);
+  $('gazeHint').textContent = g ? '这种眼光下她会：' + g.hint : '不选就按好感 / 信任自动推。';
+}
+
+function refreshScoreHint() {
+  const a = Number($('pAffinity').value);
+  const t = Number($('pTrust').value);
+  $('affVal').textContent = fmtScore(a);
+  $('trustVal').textContent = fmtScore(t);
+  $('scoreHint').textContent = '好感 ' + fmtScore(a) + '：' + scoreWord(a, 'affinity') + '；信任 ' + fmtScore(t) + '：' + scoreWord(t, 'trust') + '。这些分数不会直接报给对方，只影响她说话的分寸。';
+}
+
+/* ---- 小事（按记忆曲线显示） ---- */
+const NOTE_TAG_RE = /^【(大事|小事|玩笑)】/;
+/** 把「【大事】生日是5月」渲染成 彩色徽标+正文；没标的原样显示 */
+function noteBadgeHtml(text) {
+  const s = String(text || '');
+  const m = s.match(NOTE_TAG_RE);
+  if (!m) return esc(s);
+  return '<span class="note-badge note-badge-' + m[1] + '">' + m[1] + '</span>' + esc(s.slice(m[0].length));
+}
+function renderNotes(p) {
+  const details = (p && p.notesDetail) || [];
+  const notes = (p && p.notes) || [];
+  const limit = (p && p.noteLimit) || 12;
+  $('notesMeta').textContent = notes.length + '/' + limit + ' 条' + (details.length ? ' · 平均还记着 ' + Math.round(details.reduce((s, d) => s + d.retention, 0) / details.length * 100) + '%' : '');
+  if (!notes.length && !details.length) {
+    $('notesList').innerHTML = '<p class="no-notes">还没有记下什么小事。在下面加一条，或者点「从对话里整理一次」让她自己记。</p>';
+    return;
+  }
+  // 档案 notes 是显示顺序的事实来源；曲线明细按文本对齐（对不上的还能显示，只是没曲线数据）
+  const rows = notes.map((text) => {
+    const d = details.find((x) => x.text === text) || null;
+    if (d) {
+      const pct = Math.round(d.retention * 100);
+      return '<div class="note-row">' +
+        '<div><div class="note-text">' + noteBadgeHtml(text) + '</div>' +
+        '<div class="note-meta">' + esc(d.clarity) + ' · 复习 ' + d.reps + ' 次 · 想起 ' + d.hits + ' 次 · ' + fmtNext(d.nextReviewInMs) + '</div></div>' +
+        '<div class="bar"><i style="width:' + pct + '%;background:' + retColor(pct) + '"></i></div>' +
+        '<div class="pct" style="color:' + retColor(pct) + '">' + pct + '%</div>' +
+        '<div class="mem-acts"><button type="button" data-note="review" data-id="' + esc(d.id) + '">复习</button>' +
+        '<button type="button" class="danger" data-note="remove" data-text="' + esc(text) + '">忘掉</button></div>' +
+        '</div>';
+    }
+    return '<div class="note-row">' +
+      '<div><div class="note-text">' + noteBadgeHtml(text) + '</div>' +
+      '<div class="note-meta">还没进遗忘曲线（保存一次档案就会同步进去）</div></div>' +
+      '<div></div><div></div>' +
+      '<div class="mem-acts"><button type="button" class="danger" data-note="remove" data-text="' + esc(text) + '">删掉</button></div>' +
+      '</div>';
+  });
+  // 曲线里有、档案 notes 里没有的（比如自动归纳刚好写进曲线）也补出来
+  for (const d of details) {
+    if (!notes.some((n) => n === d.text)) {
+      const pct = Math.round(d.retention * 100);
+      rows.push('<div class="note-row">' +
+        '<div><div class="note-text">' + noteBadgeHtml(d.text) + '</div>' +
+        '<div class="note-meta">' + esc(d.clarity) + ' · 复习 ' + d.reps + ' 次 · ' + fmtNext(d.nextReviewInMs) + '</div></div>' +
+        '<div class="bar"><i style="width:' + pct + '%;background:' + retColor(pct) + '"></i></div>' +
+        '<div class="pct" style="color:' + retColor(pct) + '">' + pct + '%</div>' +
+        '<div class="mem-acts"><button type="button" data-note="review" data-id="' + esc(d.id) + '">复习</button></div>' +
+        '</div>');
+    }
+  }
+  $('notesList').innerHTML = rows.join('');
+}
+
+function renderPersonMemStats(p) {
+  const el = $('personMemStats');
+  const mem = p && p.memory;
+  if (!mem || !mem.items) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = '<span>关于 TA 的记忆 <b>' + mem.items + '</b> 条</span>' +
+    (mem.notes ? '<span>其中小事 <b>' + mem.notes + '</b> 条</span>' : '') +
+    '<span>平均保留率 <b>' + Math.round(mem.avgRetention * 100) + '%</b></span>' +
+    (mem.due ? '<span style="color:var(--warn)">待复习 <b>' + mem.due + '</b> 条</span>' : '') +
+    (Number(p.memoryHits) > 0 ? '<span>被想起过 <b>' + p.memoryHits + '</b> 次</span>' : '') +
+    '<span>上次整理 <b>' + (p.lastInsightAt ? fmtWhen(p.lastInsightAt) : '从未') + '</b></span>';
+}
+
+/** 渲染头像框 + 识别出的长相标签（2026-11-29） */
+function renderAvatar() {
+  const box = $('avatarBox');
+  const name = $('pName').value.trim() || '?';
+  if (state.pendingAvatar) {
+    box.innerHTML = '<img src="/api/profiles/avatar?f=' + encodeURIComponent(state.pendingAvatar) + '" alt="头像" />';
+  } else {
+    box.textContent = name.slice(0, 1);
+  }
+  const tags = (state.pendingLookAnalysis || []).filter(Boolean);
+  $('lookTags').innerHTML = tags.map((t) => '<span class="look-tag">' + esc(t) + '</span>').join('');
+}
+
+function editPerson(p) {
+  state.editing = p ? p.id : '__new__';
+  $('emptyEditor').hidden = true;
+  $('personForm').hidden = false;
+  $('editorTitle').textContent = p ? p.name : '新档案';
+  $('editorMeta').textContent = p ? ('最后见到：' + new Date(p.lastSeenAt).toLocaleString('zh-CN', { hour12: false }) + ' · 互动 ' + p.interactions + ' 次') : '手动建档，对方下次说话会自动对上';
+  $('pName').value = p ? p.name : '';
+  fillSelect($('pRelation'), state.relations, p ? p.relation : 'acquaintance');
+  $('pAddress').value = p ? p.address || '' : '';
+  $('pNicknames').value = p ? (p.nicknames || []).join('、') : '';
+  $('pMyNicknames').value = p ? (p.myNicknames || []).join('、') : '';
+  $('pTagline').value = p ? p.tagline || '' : '';
+  $('pOpinion').value = p ? p.opinion || '' : '';
+  const tagAt = p && Number(p.taglineAt) ? p.taglineAt : 0;
+  const opAt = p && Number(p.opinionAt) ? p.opinionAt : 0;
+  $('taglineHint').textContent = '这句是她「下次见到 TA 时开口能用的那句话」，不是给 TA 贴的标签。默认每轮聊天结束都可能更新；只有设置了 taglineRefreshMinutes（间隔分钟），才会按间隔更新。'
+    + (tagAt ? ('这条是 ' + fmtWhen(tagAt) + ' 写的，下次聊天结束时可能换成新的一版。') : '还没有写过，聊一轮之后她就会自己写一句。')
+    + ' 你也可以手写覆盖。';
+  $('opinionHint').textContent = '这是长期判断，不是这一两次聊天的情绪：默认一个月才重写一次。'
+    + (opAt ? ('这条是 ' + fmtWhen(opAt) + ' 写的，' + (daysSince(opAt) >= 30 ? '已经满一个月了，下次归纳会接着这条往下重写。' : '还要 ' + (30 - daysSince(opAt)) + ' 天才轮到重写。')) : '还没有写过，第一次归纳就会写上。')
+    + ' 重写时旧的那一条不会丢，会降级成一条【小事】留在记忆里（"那阵子觉得：…"），新看法是在它上面接着长出来的。手写覆盖会重新起算这一个月。';
+  fillSelect($('pGaze'), state.gazes.map((g) => ({ label: g.label })), p ? p.gaze || '' : '', '（按分数自动推）');
+  $('pGazeNote').value = p ? p.gazeNote || '' : '';
+  $('pBirthday').value = p ? p.birthday || '' : '';
+  $('pOnline').value = p ? p.onlineText || '' : '';
+  $('pGender').value = p ? p.gender || '' : '';
+  $('pHeight').value = p && p.height ? Number(p.height) : '';
+  $('pLocation').value = p ? p.location || '' : '';
+  $('pAppearance').value = p ? p.appearance || '' : '';
+  // 2026-11-29 头像 + 结构化长相分析
+  state.pendingAvatar = p ? p.avatar || '' : '';
+  state.pendingLookAnalysis = p ? (p.lookAnalysis || []) : [];
+  renderAvatar();
+  const act = p && p.activityText;
+  if (act && act.text) {
+    $('pActivityBox').hidden = false;
+    // activityText.text 已经带「X月X日 起，到 X月X日」的起始/截止时间，这里只补一句失效说明
+    $('pActivityText').textContent = act.text + (act.until ? '（到点自动归档成小事）' : '');
+  } else {
+    $('pActivityBox').hidden = true;
+    $('pActivityText').textContent = '';
+  }
+  $('birthdayHint').textContent = p && p.birthday
+    ? ('记着 TA 的生日：' + (p.birthdayText || p.birthday) + (p.lastBirthdayWish === todayStr() ? '（今天已经祝福过了）' : '') + '。想清掉就把上面那格删空再保存。')
+    : '生日不用手填也行：TA 在聊天里说「我生日是 3 月 14 日」她就自己记下。到了那天她会主动发一句祝福，一天只发一次。右边的在线时段是照 TA 平时说话的钟点统计出来的，主动搭话会挑 TA 在线的时候。';
+  $('pAffinity').value = p ? Number(p.affinity) : 0;
+  $('pTrust').value = p ? Number(p.trust) : 0;
+  $('pNoReply').checked = p ? Boolean(p.noReply) : false;
+  renderNotes(p);
+  renderPersonMemStats(p);
+  $('insightMeta').textContent = p ? ('上次整理：' + (p.lastInsightAt ? fmtWhen(p.lastInsightAt) : '还没整理过')) : '新档案还没对话可整理';
+  $('btnInsight').disabled = !p || state.insightBusy;
+  $('personMeta').textContent = p ? ('id：' + p.id) : '';
+  $('deletePerson').hidden = !p;
+  refreshScoreHint();
+  currentGazeHint();
+  renderPeople();
+}
+
+function loadPeople(keepEditing) {
+  return api('/api/profiles').then((d) => {
+    state.people = d.people || [];
+    state.edges = d.edges || [];
+    state.edgeTypes = d.edgeTypes || [];
+    state.relations = d.relations || [];
+    state.gazes = d.gazes || [];
+    renderFilters();
+    renderRecovery(d.recovery);
+    if (!keepEditing) {
+      const first = state.people[0];
+      if (first) editPerson(first);
+      else {
+        state.editing = null;
+        $('personForm').hidden = true;
+        $('emptyEditor').hidden = false;
+        $('editorTitle').textContent = '选一个人';
+        $('editorMeta').textContent = '';
+      }
+    } else if (state.editing) {
+      const cur = state.people.find((x) => x.id === state.editing);
+      if (cur) editPerson(cur);
+    }
+    renderPeople();
+  });
+}
+
+function refreshEditingPerson(people) {
+  if (Array.isArray(people)) state.people = people;
+  if (state.editing && state.editing !== '__new__') {
+    const cur = (state.people || []).find((x) => x.id === state.editing);
+    if (cur) { editPerson(cur); return; }
+  }
+  renderPeople();
+}
+
+/* ---------------- 随时间恢复（规则表：左边关系下拉，右边直接填数字；好感/信任两条线） ---------------- */
+const REC_DEFAULT_RULES = {
+  master: { affinityPerHour: 1, affinityCap: 98, trustPerHour: 0.5, trustCap: 98 },
+  former_master: { affinityPerHour: 0.2, affinityCap: 85, trustPerHour: 0.1, trustCap: 85 },
+  family: { affinityPerHour: 0.5, affinityCap: 90, trustPerHour: 0.25, trustCap: 90 },
+  friend: { affinityPerHour: 0.3, affinityCap: 85, trustPerHour: 0.15, trustCap: 85 },
+  acquaintance: { affinityPerHour: 0.15, affinityCap: 80, trustPerHour: 0.075, trustCap: 80 },
+  stranger: { affinityPerHour: 0, affinityCap: 0, trustPerHour: 0, trustCap: 0 },
+  rival: { affinityPerHour: 0, affinityCap: 0, trustPerHour: 0, trustCap: 0 },
+  enemy: { affinityPerHour: 0, affinityCap: 0, trustPerHour: 0, trustCap: 0 },
+};
+const REC_DEFAULT_NEG = {
+  affinityEveryHours: 2, affinityPerStep: 0.01, affinityCap: 0,
+  trustEveryHours: 4, trustPerStep: 0.005, trustCap: 0,
+};
+
+function relLabelOf(key) {
+  const hit = (state.relations || []).find((r) => r.key === key);
+  return hit ? hit.label : key;
+}
+
+/** 老配置只写了 perHour/cap：好感照旧，信任自动减半，界面上直接显示出真实生效的数字 */
+function recRuleOf(rule, key) {
+  const d = REC_DEFAULT_RULES[key] || { affinityPerHour: 0, affinityCap: 0, trustPerHour: 0, trustCap: 0 };
+  const src = rule && typeof rule === 'object' ? rule : {};
+  const aPer = src.affinityPerHour == null ? (src.perHour == null ? d.affinityPerHour : src.perHour) : src.affinityPerHour;
+  const aCap = src.affinityCap == null ? (src.cap == null ? d.affinityCap : src.cap) : src.affinityCap;
+  const tPer = src.trustPerHour == null ? Math.round(Number(aPer) * 50) / 100 : src.trustPerHour;
+  const tCap = src.trustCap == null ? aCap : src.trustCap;
+  return {
+    affinityPerHour: Number(aPer) || 0,
+    affinityCap: Number(aCap) || 0,
+    trustPerHour: Number(tPer) || 0,
+    trustCap: Number(tCap) || 0,
+  };
+}
+
+function renderRecovery(rec) {
+  const rules = (rec && rec.rules) || REC_DEFAULT_RULES;
+  const negSrc = (rec && rec.negative) || REC_DEFAULT_NEG;
+  // 老格式（everyHours/perStep/cap）也认：好感照旧，信任翻倍时间、减半步子
+  const neg = {
+    affinityEveryHours: Number(negSrc.affinityEveryHours == null ? (negSrc.everyHours == null ? REC_DEFAULT_NEG.affinityEveryHours : negSrc.everyHours) : negSrc.affinityEveryHours) || 2,
+    affinityPerStep: Number(negSrc.affinityPerStep == null ? (negSrc.perStep == null ? REC_DEFAULT_NEG.affinityPerStep : negSrc.perStep) : negSrc.affinityPerStep) || 0,
+    affinityCap: Number(negSrc.affinityCap == null ? (negSrc.cap == null ? REC_DEFAULT_NEG.affinityCap : negSrc.cap) : negSrc.affinityCap) || 0,
+    trustEveryHours: Number(negSrc.trustEveryHours == null ? (Number(negSrc.everyHours == null ? 2 : negSrc.everyHours) * 2) : negSrc.trustEveryHours) || 4,
+    trustPerStep: Number(negSrc.trustPerStep == null ? (Number(negSrc.perStep == null ? 0.01 : negSrc.perStep) * 0.5) : negSrc.trustPerStep) || 0,
+    trustCap: Number(negSrc.trustCap == null ? (negSrc.cap == null ? 0 : negSrc.cap) : negSrc.trustCap) || 0,
+  };
+  const rels = (state.relations && state.relations.length)
+    ? state.relations.map((r) => ({ key: r.key, label: r.label }))
+    : Object.keys(REC_DEFAULT_RULES).map((k) => ({ key: k, label: k }));
+  const keys = rels.map((r) => r.key);
+  $('recoverRules').innerHTML = keys.map((key) => {
+    const rule = recRuleOf(rules[key], key);
+    const opts = rels.map((r) => '<option value="' + esc(r.key) + '"' + (r.key === key ? ' selected' : '') + '>' + esc(r.label) + '</option>').join('');
+    return '<div class="recover-row" data-key="' + esc(key) + '">' +
+      '<select class="rec-rel">' + opts + '</select>' +
+      '<input class="rec-a-per-hour" type="number" min="0" max="100" step="0.01" aria-label="好感 · 每小时回升多少" value="' + rule.affinityPerHour + '" />' +
+      '<input class="rec-a-cap" type="number" min="0" max="100" step="0.01" aria-label="好感 · 回升上限" value="' + rule.affinityCap + '" />' +
+      '<input class="rec-t-per-hour" type="number" min="0" max="100" step="0.01" aria-label="信任 · 每小时回升多少" value="' + rule.trustPerHour + '" />' +
+      '<input class="rec-t-cap" type="number" min="0" max="100" step="0.01" aria-label="信任 · 回升上限" value="' + rule.trustCap + '" />' +
+      '<button type="button" class="rec-del" title="删掉这条规则">×</button>' +
+      '</div>';
+  }).join('');
+  $('negEveryHours').value = neg.affinityEveryHours;
+  $('negPerStep').value = neg.affinityPerStep;
+  $('negCap').value = neg.affinityCap;
+  $('negTrustEveryHours').value = neg.trustEveryHours;
+  $('negTrustPerStep').value = neg.trustPerStep;
+  $('negTrustCap').value = neg.trustCap;
+  $('recoverMeta').textContent = rec && rec.enabled === false ? '现在是关掉的（enabled=false）' : '气会消，亲近的人会自己升温';
+  state.recovery = rec || { enabled: true, rules: REC_DEFAULT_RULES, negative: REC_DEFAULT_NEG };
+}
+
+$('recoverRules').addEventListener('click', (e) => {
+  const btn = e.target.closest('.rec-del');
+  if (!btn) return;
+  const row = btn.closest('.recover-row');
+  if (row) row.remove();
+  if (!document.querySelectorAll('#recoverRules .recover-row').length) {
+    $('recoverRules').innerHTML = '<p class="recover-empty">一条规则都没有：所有身份都不随时间恢复。</p>';
+  }
+});
+
+$('saveRecovery').addEventListener('click', async () => {
+  const rules = {};
+  const seen = new Set();
+  for (const row of document.querySelectorAll('#recoverRules .recover-row')) {
+    const rel = row.querySelector('.rec-rel').value;
+    if (!rel) continue;
+    if (seen.has(rel)) return toast('「' + relLabelOf(rel) + '」配了两条，删掉一条再保存');
+    seen.add(rel);
+    rules[rel] = {
+      affinityPerHour: Math.max(0, Math.min(100, Number(row.querySelector('.rec-a-per-hour').value) || 0)),
+      affinityCap: Math.max(0, Math.min(100, Number(row.querySelector('.rec-a-cap').value) || 0)),
+      trustPerHour: Math.max(0, Math.min(100, Number(row.querySelector('.rec-t-per-hour').value) || 0)),
+      trustCap: Math.max(0, Math.min(100, Number(row.querySelector('.rec-t-cap').value) || 0)),
+    };
+  }
+  const negative = {
+    affinityEveryHours: Math.max(0.01, Math.min(8760, Number($('negEveryHours').value) || 2)),
+    affinityPerStep: Math.max(0, Math.min(100, Number($('negPerStep').value) || 0)),
+    affinityCap: Math.max(-100, Math.min(100, Number($('negCap').value) || 0)),
+    trustEveryHours: Math.max(0.01, Math.min(8760, Number($('negTrustEveryHours').value) || 4)),
+    trustPerStep: Math.max(0, Math.min(100, Number($('negTrustPerStep').value) || 0)),
+    trustCap: Math.max(-100, Math.min(100, Number($('negTrustCap').value) || 0)),
+  };
+  $('saveRecovery').disabled = true;
+  $('recoverSaveMeta').textContent = '保存中…';
+  // 2026-12-14 修复（t2#5，P2）：本页没有 enabled 开关（recoverMeta 只做展示），
+  // 原来硬写 enabled:true，会把用户此前关掉的恢复规则（enabled=false，:1673 明确显示）偷偷打开。
+  // 保存规则时保留原值；首次没有配置时沿用默认 true。
+  const keepEnabled = state.recovery && state.recovery.enabled === false ? false : true;
+  try {
+    await api('/api/config', { patch: {
+      'profile.recovery.enabled': keepEnabled,
+      'profile.recovery.rules': rules,
+      'profile.recovery.negative': negative,
+    } });
+    state.recovery = { enabled: keepEnabled, rules, negative };
+    $('recoverSaveMeta').textContent = '已保存 · ' + new Date().toLocaleTimeString('zh-CN');
+    toast('恢复规则已保存，立刻生效');
+  } catch (err) {
+    $('recoverSaveMeta').textContent = '保存失败：' + err.message;
+    toast('保存失败：' + err.message);
+  } finally {
+    $('saveRecovery').disabled = false;
+  }
+});
+
+$('resetRecovery').addEventListener('click', () => {
+  renderRecovery({ enabled: true, rules: REC_DEFAULT_RULES, negative: REC_DEFAULT_NEG });
+  $('recoverSaveMeta').textContent = '已恢复默认（还没保存）';
+});
+
+$('searchPerson').addEventListener('input', renderPeople);
+$('relFilters').addEventListener('click', (e) => {
+  const btn = e.target.closest('.filter');
+  if (!btn) return;
+  state.filterRelation = btn.dataset.rel || '';
+  renderFilters();
+  renderPeople();
+});
+$('newPerson').addEventListener('click', () => editPerson(null));
+$('pGaze').addEventListener('change', currentGazeHint);
+$('pAffinity').addEventListener('input', refreshScoreHint);
+$('pTrust').addEventListener('input', refreshScoreHint);
+
+$('peopleList').addEventListener('click', (e) => {
+  const btn = e.target.closest('.person');
+  if (!btn) return;
+  const p = state.people.find((x) => x.id === btn.dataset.id);
+  if (p) editPerson(p);
+});
+
+$('savePerson').addEventListener('click', async () => {
+  const name = $('pName').value.trim();
+  if (!name) return toast('先给 TA 起个名字');
+  // 2026-11-25 审计修复（F37）：生日自由文本以前不校验，存了「三月初八」这种她就看不懂；
+  // 只收「3月14日」「03-14」「3-14」三种写法，填错直接提示，不再静默存进去
+  // 2026-11-26 复查修复（R3 E98/P0）：正则在 HTML 里被写成字面双反斜杠（/\\d/ 匹配的
+  // 是「\d」两个字符），任何合法生日都被拒。改回单个反斜杠，并同步放宽到和
+  // src/profiles.js normalizeBirthday 一致的写法（3/14、3.14、3月14、3月14号）。
+  const bd = $('pBirthday').value.trim();
+  if (bd && !/^(\d{1,2})\s*[月\-/.．]\s*(\d{1,2})\s*[日号]?$/.test(bd)) {
+    return toast('生日格式看不懂：请写「3月14日」或「03-14」');
+  }
+  const body = {
+    action: 'upsert',
+    name,
+    relation: $('pRelation').value,
+    address: $('pAddress').value,
+    nicknames: $('pNicknames').value,
+    myNicknames: $('pMyNicknames').value,
+    tagline: $('pTagline').value,
+    opinion: $('pOpinion').value,
+    gaze: $('pGaze').value,
+    gazeNote: $('pGazeNote').value,
+    affinity: Number($('pAffinity').value),
+    trust: Number($('pTrust').value),
+    noReply: $('pNoReply').checked,
+    birthday: $('pBirthday').value,
+    gender: $('pGender').value,
+    height: $('pHeight').value,
+    location: $('pLocation').value,
+    appearance: $('pAppearance').value,
+    avatar: state.pendingAvatar || '',
+    lookAnalysis: state.pendingLookAnalysis || [],
+  };
+  if (state.editing && state.editing !== '__new__') body.id = state.editing;
+  try {
+    const d = await api('/api/profiles', body);
+    toast('档案已保存，小事已同步进遗忘曲线');
+    refreshEditingPerson(d.people);
+  } catch (err) {
+    toast('保存失败：' + err.message);
+  }
+});
+
+$('deletePerson').addEventListener('click', async () => {
+  if (!state.editing || state.editing === '__new__') return;
+  if (!confirm('删掉这份档案？她对 TA 的好感、信任、称呼和看法都会没。')) return;
+  try {
+    await api('/api/profiles', { action: 'delete', id: state.editing });
+    state.editing = null;
+    await loadPeople(false);
+    toast('档案已删除');
+  } catch (err) {
+    toast('删除失败：' + err.message);
+  }
+});
+
+/* ---------------- 2026-11-29：人物头像上传 + 长相识别 ---------------- */
+$('btnAvatarUpload').addEventListener('click', () => {
+  if (!state.editing || state.editing === '__new__') {
+    return toast('先把这份档案保存一下（新建的要先点「保存档案」），再传头像');
+  }
+  $('avatarFile').click();
+});
+
+$('avatarFile').addEventListener('change', async (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('头像要用 jpg / png / webp');
+  if (file.size > 8 * 1024 * 1024) return toast('头像太大（上限 8MB）');
+  const hint = $('avatarHint');
+  const btn = $('btnAvatarUpload');
+  btn.disabled = true;
+  hint.textContent = '正在识别长相…（几秒）';
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('读不了这个文件'));
+      fr.readAsDataURL(file);
+    });
+    const d = await api('/api/profiles/avatar/upload', { id: state.editing, dataUrl });
+    state.pendingAvatar = d.avatar || '';
+    state.pendingLookAnalysis = d.lookAnalysis || [];
+    renderAvatar();
+    // 应用识别结果：长相一句话追加到 appearance（不覆盖手写的）
+    const got = String(d.appearance || '').trim();
+    const cur = String($('pAppearance').value || '').trim();
+    if (got && !cur.includes(got)) {
+      $('pAppearance').value = (cur ? cur + '；' + got : got).slice(0, 300);
+    }
+    hint.textContent = d.recognitionOk
+      ? '头像已上传，长相已识别并填进「长什么样子」—— 点「保存档案」才真正生效'
+      : '头像已上传（看图 Key 没配，长相没识别出来，可手填）—— 点「保存档案」才生效';
+    toast('头像已就绪，记得点「保存档案」');
+  } catch (e) {
+    hint.textContent = '上传失败：' + (e && e.message ? e.message : e);
+    toast('上传失败：' + (e && e.message ? e.message : e));
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btnAvatarRemove').addEventListener('click', () => {
+  if (!state.pendingAvatar) return toast('这个人还没有头像');
+  state.pendingAvatar = '';
+  state.pendingLookAnalysis = [];
+  renderAvatar();
+  toast('头像已移除，点「保存档案」才生效');
+});
+
+/* ---------------- 2026-11-27：上传照片认长相 ---------------- */
+// 用户要求：外貌不要从微信聊天里自动抓（表情包/别人的图混在一起会攒脏），
+// 改成在档案页手动传一张 TA 的照片，识图后**先给你看**，确认才写进「长什么样子」。
+$('btnLookPhoto').addEventListener('click', () => {
+  if (!state.editing || state.editing === '__new__') {
+    return toast('先把这份档案保存一下（新建的要先点「保存」），再传照片');
+  }
+  $('lookPhotoFile').click();
+});
+
+$('lookPhotoFile').addEventListener('change', async (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';   // 允许重复选同一张
+  if (!file) return;
+  if (!/^image\//.test(file.type)) return toast('要一张图片（jpg / png / webp）');
+  if (file.size > 8 * 1024 * 1024) return toast('照片太大了（上限 8MB），先压小一点');
+  const hint = $('lookPhotoHint');
+  const btn = $('btnLookPhoto');
+  btn.disabled = true;
+  hint.textContent = '正在识图…（几秒）';
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('读不了这个文件'));
+      fr.readAsDataURL(file);
+    });
+    const d = await api('/api/profiles', {
+      action: 'appearance-from-photo',
+      id: state.editing,
+      dataUrl,
+    });
+    const got = String(d.appearance || '').trim();
+    if (!got) throw new Error('识图没返回内容');
+    // 已有内容时是「追加」而不是覆盖（和保存逻辑一致）
+    const cur = String($('pAppearance').value || '').trim();
+    const merged = cur
+      ? (cur.includes(got) ? cur : (cur + '；' + got).slice(0, 300))
+      : got.slice(0, 300);
+    const ok = confirm('识图看到的长相：\n\n' + got + '\n\n写到「长什么样子」里吗？\n（写进去还要点「保存」才真正存盘）');
+    if (!ok) { hint.textContent = '识别了，但你选择不写进去'; return; }
+    $('pAppearance').value = merged;
+    hint.textContent = '已填进「长什么样子」—— 记得点下面的「保存」';
+    toast('已填进长相描述，点「保存」才生效');
+  } catch (e) {
+    hint.textContent = '识图没成功：' + (e && e.message ? e.message : e);
+    toast('识图失败：' + (e && e.message ? e.message : e));
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---- 小事的增 / 删 / 复习 ---- */
+$('addNote').addEventListener('click', async () => {
+  if (!state.editing || state.editing === '__new__') return toast('先选一个人');
+  let text = $('newNote').value.trim();
+  if (!text) return toast('先写点什么');
+  // 手动记的和自动归纳的用同一套分量：大事/小事/玩笑（玩笑很快淡忘，大事长期记着）
+  const tag = $('noteImportance').value;
+  if (!/^【(大事|小事|玩笑)】/.test(text)) text = '【' + tag + '】' + text;
+  try {
+    const d = await api('/api/profiles', { action: 'note-add', id: state.editing, text });
+    $('newNote').value = '';
+    toast('记住了：' + (tag === '玩笑' ? '玩笑而已，很快就淡忘' : tag === '大事' ? '大事会长期记在心上' : '会像真记忆一样按遗忘曲线衰减'));
+    refreshEditingPerson(d.people);
+  } catch (err) {
+    toast('记住失败：' + err.message);
+  }
+});
+$('newNote').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('addNote').click(); });
+
+$('notesList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-note]');
+  if (!btn) return;
+  const act = btn.dataset.note;
+  try {
+    if (act === 'review') {
+      await api('/api/memory/curve', { action: 'review', id: btn.dataset.id });
+      toast('复习了一次，这条记得更牢了');
+      await loadPeople(true);
+    } else if (act === 'remove') {
+      const d = await api('/api/profiles', { action: 'note-remove', id: state.editing, text: btn.dataset.text });
+      toast('忘掉这条小事了（记忆曲线里也归档了）');
+      refreshEditingPerson(d.people);
+    }
+  } catch (err) {
+    toast('操作失败：' + err.message);
+  }
+});
+
+/* ---- 从对话里整理档案 ---- */
+$('btnInsight').addEventListener('click', async () => {
+  if (!state.editing || state.editing === '__new__') return toast('先选一个人');
+  if (state.insightBusy) return;
+  state.insightBusy = true;
+  const btn = $('btnInsight');
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '正在翻对话…';
+  try {
+    const d = await api('/api/profiles', { action: 'insight', id: state.editing });
+    if (!d.changed) {
+      toast(d.message || '这一段对话里没归纳出新的东西');
+    } else {
+      const ins = d.insight || {};
+      const bits = [];
+      if (ins.affinityDelta || ins.trustDelta) bits.push('好感 ' + (ins.affinityDelta >= 0 ? '+' : '') + ins.affinityDelta + ' · 信任 ' + (ins.trustDelta >= 0 ? '+' : '') + ins.trustDelta);
+      if (Array.isArray(ins.notes) && ins.notes.length) bits.push('记下 ' + ins.notes.length + ' 条小事');
+      if (ins.tagline) bits.push('更新了「下次见到 TA 可以说些什么」');
+      if (ins.opinion) bits.push('更新了看法');
+      if (ins.taglineHeld) bits.push('简写今天已经写过，明天再换新的');
+      if (ins.opinionHeld) bits.push('看法还没满一个月，先不改');
+      if (ins.gaze) bits.push('眼光 → ' + ins.gaze);
+      toast('整理好了（翻了 ' + d.messagesUsed + ' 条对话）：' + (bits.join('；') || '没有明显变化'));
+    }
+    refreshEditingPerson(d.people);
+  } catch (err) {
+    toast('整理失败：' + err.message);
+  } finally {
+    state.insightBusy = false;
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+});
+
+/* ================= 记忆曲线 ================= */
+const EBB_C = 1.25;
+const EBB_K = 1.84;
+function retentionAt(ms, stability) {
+  const s = Math.max(0.2, Number(stability) || 1);
+  const minutes = Math.max(0, ms) / 60000 / s;
+  if (minutes <= 1) return 1;
+  const lg = Math.log10(minutes);
+  return Math.min(1, Math.max(0, EBB_K / (Math.pow(lg, EBB_C) + EBB_K)));
+}
+
+function drawCurve() {
+  const svg = $('curveChart');
+  const W = 680, H = 290, L = 52, R = 18, T = 48, B = 42;
+  const plotW = W - L - R, plotH = H - T - B;
+  const legendY = 16;
+  const tMin = 1, tMax = 60 * 24 * 30;
+  const x = (minutes) => L + (Math.log10(Math.max(tMin, minutes)) - Math.log10(tMin)) / (Math.log10(tMax) - Math.log10(tMin)) * plotW;
+  const y = (r) => T + (1 - r) * plotH;
+  const curves = [[1, '#57d6ff', '普通记忆 S=1', ''], [2.2, '#7ff0c0', '重要 S=2.2', '5 4'], [6, '#c9b3ff', '刻骨铭心 S=6', '2 4']];
+  const paths = curves.map(([stab, color, label, dash]) => {
+    let d = '';
+    for (let i = 0; i <= 220; i += 1) {
+      const minutes = Math.pow(10, Math.log10(tMin) + (Math.log10(tMax) - Math.log10(tMin)) * i / 220);
+      const r = retentionAt(minutes * 60000, stab);
+      d += (i ? ' L' : 'M') + x(minutes).toFixed(1) + ' ' + y(r).toFixed(1);
+    }
+    return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  });
+  const ticks = [[1, '1分'], [60, '1小时'], [1440, '1天'], [10080, '7天'], [43200, '30天']];
+  const grid = ticks.map(([m, lab]) =>
+    '<line x1="' + x(m) + '" y1="' + T + '" x2="' + x(m) + '" y2="' + (H - B) + '" stroke="rgba(120,210,255,.12)"/>' +
+    '<text x="' + x(m) + '" y="' + (H - B + 18) + '" fill="#a9cfe4" font-size="11" text-anchor="middle">' + lab + '</text>'
+  ).join('');
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((r) =>
+    '<line x1="' + L + '" y1="' + y(r) + '" x2="' + (W - R) + '" y2="' + y(r) + '" stroke="rgba(120,210,255,.12)"/>' +
+    '<text x="' + (L - 8) + '" y="' + (y(r) + 4) + '" fill="#a9cfe4" font-size="11" text-anchor="end">' + Math.round(r * 100) + '%</text>'
+  ).join('');
+  const threshold = state.curve && state.curve.config ? state.curve.config.forgetThreshold : 0.22;
+  const legend = curves
+    .map(([, c, label], i) => '<circle cx="' + (L + 6 + i * 158) + '" cy="' + legendY + '" r="4" fill="' + c + '"/>' +
+      '<text x="' + (L + 16 + i * 158) + '" y="' + (legendY + 4) + '" fill="#a9cfe4" font-size="11">' + label + '</text>').join('');
+  const thLine = '<line x1="' + L + '" y1="' + y(threshold) + '" x2="' + (W - R) + '" y2="' + y(threshold) + '" stroke="#ffb3c0" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+    '<text x="' + (L + 8) + '" y="' + (y(threshold) - 6) + '" fill="#ffb3c0" font-size="11">遗忘线 ' + Math.round(threshold * 100) + '%（掉到这以下就归档）</text>';
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.innerHTML = grid + yTicks + paths.join('') + legend + thLine;
+}
+
+function fillPersonFilter(people) {
+  const sel = $('fPerson');
+  const cur = state.curveFilter.person;
+  const options = people.map((p) => ({ key: p.uid, label: (p.name || p.uid) + '（' + (p.items || 0) + ' 条）' }));
+  sel.innerHTML = '<option value="">所有人</option>' + options.map((o) =>
+    '<option value="' + esc(o.key) + '"' + (o.key === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('');
+}
+
+function applyCurveFilters(items) {
+  const f = state.curveFilter;
+  const q = f.q.trim().toLowerCase();
+  return items.filter((it) => {
+    if (f.person && it.uid !== f.person) return false;
+    if (f.kind && it.kind !== f.kind) return false;
+    if (f.status && it.status !== f.status) return false;
+    if (q && !(String(it.text || '').toLowerCase().includes(q) || String(it.name || '').toLowerCase().includes(q) || String(it.uid || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderCurve(d) {
+  state.curve = d;
+  const s = d.stats || {};
+  const noteCount = (d.items || []).filter((it) => it.kind === 'note').length;
+  $('curveStats').innerHTML = [
+    ['活跃记忆', s.active ?? 0, '条还在脑子里'],
+    ['档案小事', noteCount, '条跟着人物档案走'],
+    ['平均保留率', Math.round((s.avgRetention || 0) * 100) + '%', '按艾宾浩斯公式算'],
+    ['待复习', s.due ?? 0, '条已经到了复习点'],
+    ['已遗忘', s.forgotten ?? 0, '条归档，可恢复'],
+  ].map(([k, v, sub]) => '<div class="stat"><b>' + v + '</b><span>' + k + ' · ' + sub + '</span></div>').join('');
+  drawCurve();
+  fillPersonFilter(d.people || []);
+
+  // 谁在她心里更重：记忆被调用得越多越高（和好感 / 信任是两套数）
+  const people = d.people || [];
+  const heartBox = (function () {
+    let el = document.getElementById('heartRank');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'heartRank';
+      el.style.marginTop = '8px';
+      const list = $('curveList');
+      if (list && list.parentNode) list.parentNode.insertBefore(el, list);
+    }
+    return el;
+  })();
+  heartBox.innerHTML = people.length
+    ? '<div class="sect-title">在意程度（按「关于 TA 的记忆被想起过几次」算）</div>' +
+      people.slice(0, 8).map((p) => {
+        const w = Math.max(2, Math.min(100, Number(p.heart) || 0));
+        return '<div class="mem"><div><div class="mem-text">' + esc(p.name || p.uid) + '</div>' +
+          '<div class="mem-meta">被想起 ' + (p.hits || 0) + ' 次 · ' + (p.items || 0) + ' 条记忆</div></div>' +
+          '<div class="bar"><i style="width:' + w + '%;background:var(--ok)"></i></div>' +
+          '<div class="pct" style="color:var(--ok)">' + Math.round(Number(p.heart) || 0) + '</div>' +
+          '<div></div></div>';
+      }).join('')
+    : '';
+
+  const sim = d.simulation;
+  // 2026-11-26 复查修复（R3 E103/P2）：这里的分母写的是 d.items.length ——
+  // 把已经忘掉的（forgotten）也算进去了，于是「这 N 条里会忘掉 M 条」的
+  // 分母比实际能忘的多，比例看着偏高。分母应该是「当前还活跃的那部分」。
+  const simTotal = Number(sim && sim.total);
+  const simBase = Number.isFinite(simTotal) && simTotal > 0 ? simTotal : ((d.items || []).filter((x) => !x.forgotten).length || (d.items || []).length);
+  $('simBanner').innerHTML = sim
+    ? '<div class="sim-banner">模拟 ' + sim.days + ' 天不复习：这 ' + simBase + ' 条里会忘掉 ' + sim.wouldForget + ' 条，剩下 ' + sim.kept + ' 条还记着。（只是预演，没有真的删）</div>'
+    : '';
+
+  const allItems = d.items || [];
+  const items = applyCurveFilters(allItems);
+  const total = allItems.length;
+  if (!total) {
+    $('curveList').innerHTML = '<p class="empty">还没有长期记忆。跟她说「记住：你怕黑」，或者在上面手动记一条。</p>';
+  } else if (!items.length) {
+    $('curveList').innerHTML = '<p class="empty">这个筛选下没有记忆（共 ' + total + ' 条）。</p>';
+  } else {
+    $('curveList').innerHTML = '<p class="hint" style="margin:0 0 6px">显示 ' + items.length + ' / ' + total + ' 条</p>' + items.map((it) => {
+      const pct = Math.round((it.retention || 0) * 100);
+      const color = retColor(pct);
+      const who = it.name ? esc(it.name) : (it.uid ? esc(it.uid) : '所有人');
+      const hits = Number(it.hits) || 0;
+      const from = it.via ? ' · 来自「' + esc(it.via) + '」' : (it.scope === 'person' ? ' · 跟着这个人走' : '');
+      const kindChip = '<span class="kind-chip ' + esc(it.kind) + '">' + esc(KIND_LABEL[it.kind] || it.kind) + '</span>';
+      return '<div class="mem">' +
+        '<div><div class="mem-text">' + esc(it.text) + '</div>' +
+        '<div class="mem-meta">' + kindChip + '<span class="who-chip" title="' + esc(it.uid || '') + '">' + who + '</span>' +
+        '<span>复习 ' + it.reps + ' 次 · 想起 ' + hits + ' 次' + from + ' · ' + fmtNext(it.nextReviewInMs) + ' · ' + (STATUS_TEXT[it.status] || '') + '</span></div></div>' +
+        '<div class="bar"><i style="width:' + pct + '%;background:' + color + '"></i></div>' +
+        '<div class="pct" style="color:' + color + '">' + pct + '%</div>' +
+        '<div class="mem-acts">' + (sim ? '' : '<button type="button" data-mem="review" data-id="' + esc(it.id) + '">复习</button><button type="button" class="danger" data-mem="forget" data-id="' + esc(it.id) + '">忘记</button>') + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  const forgotten = d.forgotten || [];
+  $('forgottenBox').innerHTML = forgotten.length
+    ? '<div class="row between"><h2 style="font-size:14px">已经忘掉的</h2><button type="button" id="purgeForgotten">清空遗忘列表</button></div>' +
+      '<p class="hint">档案小事忘了也会落到这里，「捡回来」会同时回到档案。</p>' +
+      forgotten.slice(0, 40).map((it) => '<div class="mem"><div><div class="mem-text" style="color:var(--dim)">' + esc(it.text) + '</div>' +
+        '<div class="mem-meta"><span class="kind-chip ' + esc(it.kind) + '">' + (KIND_LABEL[it.kind] || it.kind) + '</span>' +
+        '<span>' + esc(it.name || it.uid || '所有人') + ' · ' + new Date(it.forgottenAt).toLocaleString('zh-CN', { hour12: false }) + ' 忘掉</span></div></div>' +
+        '<div></div><div></div><div class="mem-acts"><button type="button" data-mem="restore" data-id="' + esc(it.id) + '">捡回来</button></div></div>').join('')
+    : '';
+}
+
+async function loadCurve() {
+  try {
+    const d = await api('/api/memory/curve' + (state.simDays ? '?simulateDays=' + state.simDays : ''));
+    renderCurve(d);
+  } catch (err) {
+    $('curveList').innerHTML = '<p class="empty">读不到记忆曲线：' + esc(err.message) + '</p>';
+  }
+}
+
+$('simDays').addEventListener('change', () => {
+  state.simDays = Number($('simDays').value) || 0;
+  loadCurve();
+});
+$('fPerson').addEventListener('change', () => { state.curveFilter.person = $('fPerson').value; if (state.curve) renderCurve(state.curve); });
+$('fKind').addEventListener('change', () => { state.curveFilter.kind = $('fKind').value; if (state.curve) renderCurve(state.curve); });
+$('fStatus').addEventListener('change', () => { state.curveFilter.status = $('fStatus').value; if (state.curve) renderCurve(state.curve); });
+$('fSearch').addEventListener('input', () => { state.curveFilter.q = $('fSearch').value; if (state.curve) renderCurve(state.curve); });
+
+$('tickNow').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/memory/curve', { action: 'tick' });
+    toast(d.forgotten ? ('归档了 ' + d.forgotten + ' 条想不起来的记忆') : '扫描完成，没有记忆掉到遗忘线以下');
+    await loadCurve();
+    await loadPeople(true);
+  } catch (err) {
+    toast('扫描失败：' + err.message);
+  }
+});
+
+$('addMemory').addEventListener('click', async () => {
+  const text = $('newMemory').value.trim();
+  if (!text) return toast('先写点什么');
+  try {
+    await api('/api/memory/curve', { action: 'add', text, importance: Number($('newImportance').value) || 2 });
+    $('newMemory').value = '';
+    toast('记住了');
+    await loadCurve();
+  } catch (err) {
+    toast('记住失败：' + err.message);
+  }
+});
+
+$('curveList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-mem]');
+  if (!btn) return;
+  try {
+    await api('/api/memory/curve', { action: btn.dataset.mem, id: btn.dataset.id });
+    toast(btn.dataset.mem === 'review' ? '复习了一次，记忆强度涨了' : '这条忘掉了');
+    await loadCurve();
+    if (btn.dataset.mem !== 'review') await loadPeople(true);
+  } catch (err) {
+    toast('操作失败：' + err.message);
+  }
+});
+
+$('forgottenBox').addEventListener('click', async (e) => {
+  const purge = e.target.closest('#purgeForgotten');
+  if (purge) {
+    if (!confirm('清空「已经忘掉的」列表？清空后就捡不回来了。')) return;
+    await api('/api/memory/curve', { action: 'purge' }).then(() => loadCurve()).catch((err) => toast(err.message));
+    return;
+  }
+  const btn = e.target.closest('button[data-mem]');
+  if (!btn) return;
+  try {
+    await api('/api/memory/curve', { action: btn.dataset.mem, id: btn.dataset.id });
+    toast('捡回来了，重新记起来了' + '（档案小事也会回到档案里）');
+    await loadCurve();
+    await loadPeople(true);
+  } catch (err) {
+    toast('恢复失败：' + err.message);
+  }
+});
+
+/* ===== 主人控制：谁能跟她聊 / 对方刷屏就不理 ===== */
+async function loadControl() {
+  try {
+    const r = await fetch('/api/control');
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '读不到');
+    const c = d.control || {};
+    const rc = d.repeat || {};
+    $('cRefuseAll').checked = Boolean(c.refuseAll);
+    $('cRefuseSpeak').checked = Boolean(c.refuseSpeak);
+    $('cRefuseLine').value = c.refuseLine || '';
+    $('rEnabled').checked = rc.enabled !== false;
+    $('rSame').value = rc.sameTimes == null ? 3 : rc.sameTimes;
+    $('rPunct').value = rc.punctTimes == null ? 3 : rc.punctTimes;
+    $('rWindow').value = rc.windowMinutes == null ? 15 : rc.windowMinutes;
+    $('controlMeta').textContent = d.text || '';
+    renderControlList(c.blockedPeople || []);
+  } catch (err) {
+    $('controlMeta').textContent = '读不到：' + err.message;
+  }
+}
+
+function renderControlList(list) {
+  const box = $('cList');
+  $('cCount').textContent = list.length ? `关着 ${list.length} 个人` : '';
+  if (!list.length) {
+    box.innerHTML = '<p class="empty">还没有关着谁。</p>';
+    return;
+  }
+  box.innerHTML = list.map((name) =>
+    '<div class="row between" style="padding:5px 0;border-bottom:1px solid var(--line)">' +
+    '<span>🚫 ' + esc(name) + '</span>' +
+    '<button type="button" data-unblock="' + esc(name) + '" style="padding:2px 8px;font-size:12px">放开</button>' +
+    '</div>'
+  ).join('');
+  box.querySelectorAll('button[data-unblock]').forEach((b) => {
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const r = await fetch('/api/control', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ remove: b.dataset.unblock }),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || '失败');
+        toast('可以跟「' + b.dataset.unblock + '」聊了');
+        await loadControl();
+      } catch (err) {
+        toast('失败：' + err.message);
+        b.disabled = false;
+      }
+    };
+  });
+}
+
+async function saveControl() {
+  const btn = $('btnSaveControl');
+  btn.disabled = true;
+  $('controlSaveHint').textContent = '正在保存…';
+  try {
+    const r = await fetch('/api/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        refuseAll: $('cRefuseAll').checked,
+        refuseSpeak: $('cRefuseSpeak').checked,
+        refuseLine: $('cRefuseLine').value,
+      }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    $('controlSaveHint').textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    toast('保存好了');
+    await loadControl();
+  } catch (err) {
+    $('controlSaveHint').textContent = '失败：' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function saveRepeat() {
+  const btn = $('btnSaveRepeat');
+  btn.disabled = true;
+  $('controlSaveHint').textContent = '正在保存…';
+  try {
+    const r = await fetch('/api/repeat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        enabled: $('rEnabled').checked,
+        sameTimes: Number($('rSame').value) || 3,
+        punctTimes: Number($('rPunct').value) || 3,
+        windowMinutes: Number($('rWindow').value) || 15,
+      }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    $('controlSaveHint').textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    toast('刷屏判定已保存');
+    await loadControl();
+  } catch (err) {
+    $('controlSaveHint').textContent = '失败：' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('cAddBtn').addEventListener('click', async () => {
+  const who = String($('cAddName').value || '').trim();
+  if (!who) return toast('先写个名字');
+  const btn = $('cAddBtn');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ add: who }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '失败');
+    $('cAddName').value = '';
+    toast('以后不理「' + who + '」了');
+    await loadControl();
+  } catch (err) {
+    toast('失败：' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btnSaveControl').addEventListener('click', saveControl);
+$('btnSaveRepeat').addEventListener('click', saveRepeat);
+$('cAddName').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('cAddBtn').click();
+});
+
+/* 启动 */
+loadGraphStore();
+bindGraphToolbar();
+bindEdgePanel();
+loadPeople(false).catch((err) => { $('peopleList').innerHTML = '<p class="empty">读不到档案：' + esc(err.message) + '</p>'; });
+loadControl().catch(() => {});
+</script>
+<script src="/assets/nav-avatar.js"></script>
+</body>
+</html>

@@ -1,0 +1,1431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · 控制台</title>
+<link rel="stylesheet" href="/assets/common.css" />
+<style>
+  :root {
+    --bg: #04121f; --card: rgba(10,36,58,.85); --card-2: rgba(2,14,26,.55);
+    --line: rgba(120,210,255,.18); --line-2: rgba(120,210,255,.1);
+    --text: #e6f8ff; --dim: #a9cfe4; --faint: #7fa5bd;
+    --cyan: #57d6ff; --ok: #7ff0c0; --bad: #ffb3c0; --warn: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; padding:18px 20px 60px; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:var(--text);
+    background: radial-gradient(1200px 700px at 15% -10%, #0d3f63, transparent 60%), linear-gradient(180deg,#041625,#02101d); min-height:100dvh; }
+  a { color: var(--cyan); text-decoration: none; }
+  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; max-width:1200px; margin:0 auto 12px; }
+  header h1 { margin:0; font-size:20px; }
+  header small { color:var(--dim); font-size:12px; }
+  header .spacer { flex:1; }
+  .navlink { font-size:12.5px; padding:6px 11px; border:1px solid var(--line); border-radius:9px; color:var(--text); background:rgba(2,14,26,.5); }
+  .navlink:hover { border-color:var(--cyan); }
+
+  button, select, input, textarea { font-family:inherit; font-size:13px; color:var(--text); background:rgba(2,14,26,.7); border:1px solid var(--line); border-radius:10px; padding:8px 10px; outline:none; }
+  button { cursor:pointer; background:rgba(87,214,255,.12); }
+  button:hover:not(:disabled) { background:rgba(87,214,255,.22); }
+  button:disabled { opacity:.62; cursor:not-allowed; }
+  button.primary { background:rgba(87,214,255,.28); border-color:rgba(87,214,255,.55); font-weight:600; }
+  button.danger { color:#ffb3c0; border-color:rgba(255,120,140,.35); }
+
+  /* 标签页 */
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; max-width:1200px; margin:0 auto 14px;
+    border-bottom:1px solid var(--line-2); padding-bottom:10px; }
+  .tabs button { border-radius:99px; padding:7px 16px; font-size:13px; border-color:transparent; background:transparent; color:var(--dim); }
+  .tabs button:hover { background:rgba(87,214,255,.1); }
+  .tabs button.on { background:rgba(87,214,255,.2); border-color:rgba(87,214,255,.45); color:var(--text); font-weight:600; }
+
+  main { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; backdrop-filter:blur(10px); }
+  .card h2 { margin:0 0 6px; font-size:15px; color:var(--cyan); font-weight:600; display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+  .card h2 .pill { font-size:11px; font-weight:400; padding:1px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .card p.lead { margin:0 0 12px; font-size:12px; color:var(--faint); line-height:1.65; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(430px,1fr)); gap:14px; }
+  /* 2026-11-26 审计修复（移动端）：minmax(430px,…) 在 390px 屏上必然撑出横向滚动条
+     （实测 scrollWidth 450 > 390）。min(430px, 100%) 让它窄屏时退回单列。 */
+  @media (max-width: 760px) { .grid { grid-template-columns:minmax(0,1fr); } }
+  /* 网格/弹性子项默认 min-width:auto，长 wxid、长路径会把整张卡撑宽（实测 2073px） */
+  main, .card { min-width: 0; }
+  .grid > *, .row > *, td { min-width: 0; }
+  td, .field { overflow-wrap: anywhere; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  td { padding:5px 6px; vertical-align:top; border-bottom:1px dashed var(--line-2); }
+  td.k { color:var(--dim); width:150px; }
+  code, pre { font-family:ui-monospace,Consolas,monospace; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .tag.ok { color:var(--ok); border-color:rgba(127,240,192,.35); }
+  .tag.bad { color:var(--bad); border-color:rgba(255,179,192,.35); }
+  .tag.warn { color:var(--warn); border-color:rgba(255,209,102,.35); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .row label { font-size:12.5px; color:var(--dim); display:flex; gap:6px; align-items:center; }
+  textarea { width:100%; min-height:34px; resize:vertical; line-height:1.5; }
+  #promptOut { white-space:pre-wrap; word-break:break-word; font-size:12.5px; line-height:1.6; background:var(--card-2); border:1px solid var(--line); border-radius:12px; padding:12px; max-height:560px; overflow:auto; margin:10px 0 0; }
+  .sess { border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:10px; background:var(--card-2); }
+  .sess .head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .sess .head strong { font-size:13.5px; }
+  .sess .head .spacer { flex:1; }
+  .sess .notes { font-size:12.5px; color:var(--dim); margin:6px 0 0; }
+  .sess ul { margin:6px 0 0; padding-left:16px; font-size:12.5px; color:var(--dim); }
+  .sess li { margin:2px 0; }
+  .muted { color:var(--dim); font-size:12.5px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .copybar { display:flex; gap:8px; align-items:center; }
+
+  /* ---- 设置表单 ---- */
+  .searchbar { display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin:0 0 12px; }
+  .searchbar input[type=search] { min-width:240px; }
+  .searchbar .hits { font-size:12px; color:var(--faint); }
+  /* 常用筛选项：点一下就把搜索框填成对应字段前缀，省得记英文名 */
+  .quickbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0 0 12px; }
+  .quickbar .qlabel { font-size:12px; color:var(--faint); margin-right:2px; }
+  .quickbar button { font:inherit; font-size:12px; padding:4px 10px; border-radius:99px; cursor:pointer;
+    color:var(--text); background:rgba(120,210,255,.06); border:1px solid var(--line); }
+  .quickbar button:hover { border-color:var(--line-strong); background:rgba(87,214,255,.12); }
+  .quickbar button.on { background:rgba(77,107,254,.22); border-color:rgba(120,160,255,.45); color:#dfe9ff; }
+  #cfgForm .sec { border:1px solid var(--line); border-radius:14px; padding:13px 15px; background:var(--card-2); margin-bottom:12px; }
+  #cfgForm .sec > h3 { margin:0 0 3px; font-size:14px; color:var(--cyan); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  #cfgForm .sec > h3 .cnt { font-size:11px; font-weight:400; color:var(--faint); }
+  #cfgForm .secHint { margin:0 0 11px; font-size:12px; color:var(--faint); line-height:1.6; }
+  #cfgForm .sub { border-left:2px solid rgba(120,210,255,.22); margin:12px 0 4px; padding:2px 0 2px 12px; }
+  #cfgForm .sub > h4 { margin:0 0 7px; font-size:13px; color:var(--text); font-weight:600; }
+  #cfgForm .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(252px,1fr)); gap:11px 16px; }
+  #cfgForm .field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  #cfgForm .field.wide { grid-column:1/-1; }
+  #cfgForm .field > label { font-size:12.5px; color:var(--dim); }
+  #cfgForm .field > label .path { font-size:10.5px; color:rgba(169,207,228,.45); font-family:ui-monospace,Consolas,monospace; margin-left:5px; }
+  #cfgForm .hint { font-size:11.5px; color:rgba(169,207,228,.72); line-height:1.55; }
+  #cfgForm input[type=text], #cfgForm input[type=number], #cfgForm select { width:100%; }
+  #cfgForm input[type=checkbox] { width:16px; height:16px; accent-color:var(--cyan); }
+  #cfgForm .switch { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); }
+  /* 2026-12-06：密钥框 + 👁 显隐按钮 */
+  #cfgForm .secret-wrap { display:flex; align-items:center; gap:6px; }
+  #cfgForm .secret-wrap input { flex:1 1 auto; min-width:0; }
+  #cfgForm .eye { flex:0 0 auto; width:34px; height:34px; padding:0; border-radius:8px; cursor:pointer;
+    border:1px solid rgba(120,190,225,.35); background:rgba(18,40,58,.6); color:var(--text); font-size:15px; line-height:1; }
+  #cfgForm .eye:hover { border-color:rgba(120,190,225,.7); }
+  #cfgForm .eye.on { background:rgba(80,200,235,.22); border-color:rgba(120,220,255,.8); }
+  #cfgForm .field.changed > label { color:var(--warn); }
+  #cfgForm .field.changed input, #cfgForm .field.changed textarea, #cfgForm .field.changed select { border-color:rgba(255,209,102,.6); }
+  #cfgForm .field.invalid input, #cfgForm .field.invalid textarea { border-color:rgba(255,120,140,.75); }
+  .savebar { position:sticky; bottom:0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    padding:10px 0 2px; margin-top:4px; background:linear-gradient(180deg,rgba(4,18,31,0),rgba(4,18,31,.94) 45%); }
+  .savebar .spacer { flex:1; }
+  #dirtyTag { font-size:12.5px; color:var(--warn); }
+  #saveMsg { font-size:12.5px; }
+  .stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin:10px 0 4px; }
+  .stat { background:var(--card-2); border:1px solid var(--line-2); border-radius:12px; padding:10px 12px; }
+  .stat .k { font-size:11.5px; color:var(--faint); }
+  .stat .v { font-size:17px; font-weight:700; margin-top:3px; }
+  .stat .v small { font-size:11.5px; font-weight:400; color:var(--dim); margin-left:3px; }
+
+  /* 恢复规则表格（profile.recovery.rules）：一行一个关系，直接填数字 */
+  .rec-table { display:flex; flex-direction:column; gap:6px; }
+  .rec-head, .rec-line { display:grid; grid-template-columns:110px 1fr 1fr; gap:8px; align-items:center; }
+  .rec-head { font-size:11.5px; color:var(--dim); padding:0 2px; }
+  .rec-line .rec-name { font-size:12.5px; color:var(--text); }
+  .rec-cell { display:flex; align-items:center; gap:6px; }
+  .rec-cell > span { font-size:11.5px; color:var(--faint); white-space:nowrap; }
+  .rec-cell input { width:100%; padding:6px 8px; }
+  @media (max-width:700px) {
+    .rec-head { display:none; }
+    .rec-line { grid-template-columns:1fr 1fr; }
+    .rec-line .rec-name { grid-column:1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="page-head" style="--wbnav-w:1200px">
+  <h1>🧪 鲸鲸控制台</h1>
+  <small>本机可见 · 设置直接写进 config.json，点保存就生效</small>
+</div>
+
+<nav class="wbnav" style="--wbnav-w:1200px">
+  <a class="nav-brand" href="/"><img src="/assets/avatar.jpg" alt="鲸鲸" />对话</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/profiles">档案 · 记忆</a>
+  <a class="nav-item" href="/accounts">账号</a>
+  <a class="nav-item" href="/persona">调教</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/stickers">表情</a>
+  <a class="nav-item" href="/tts">语音</a>
+  <a class="nav-item" href="/friends">好友</a>
+  <a class="nav-item" href="/moments">朋友圈</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/models">能力中心</a>
+  <a class="nav-item on" href="/debug">控制台</a>
+  <span class="nav-extra"><button id="btnReload" type="button">刷新</button></span>
+</nav>
+
+<div class="tabs" id="tabs" role="tablist" aria-label="控制台标签页">
+  <button data-tab="overview" class="on" role="tab" id="tabbtn-overview" aria-controls="tab-overview" aria-selected="true" tabindex="0">📊 概览</button>
+  <button data-tab="config" role="tab" id="tabbtn-config" aria-controls="tab-config" aria-selected="false" tabindex="-1">⚙️ 全部设置</button>
+  <button data-tab="prompt" role="tab" id="tabbtn-prompt" aria-controls="tab-prompt" aria-selected="false" tabindex="-1">📝 提示词预览</button>
+  <button data-tab="sessions" role="tab" id="tabbtn-sessions" aria-controls="tab-sessions" aria-selected="false" tabindex="-1">💬 会话与记忆</button>
+</div>
+
+<main>
+  <!-- ================= 概览 ================= -->
+  <section id="tab-overview">
+    <div class="card">
+      <h2>🐋 她现在是什么状态</h2>
+      <p class="lead">一眼看清「能不能发出去」：模型接没接上、微信桥接在不在线、表情包和语音条会不会发。下面是只读信息，改设置去「全部设置」。</p>
+      <div class="stat-row" id="statRow"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h2>身份 / 主人</h2><table id="tIdentity"><tr><td class="muted">加载中…</td></tr></table></div>
+      <div class="card"><h2>模型 / 生成参数</h2><table id="tModel"></table></div>
+      <div class="card"><h2>聊天规则</h2><table id="tChat"></table></div>
+      <div class="card"><h2>网关 / 记忆</h2><table id="tGate"></table></div>
+      <div class="card"><h2>表情包 / 语音条</h2><table id="tSticker"></table></div>
+    </div>
+  </section>
+
+  <!-- ================= 全部设置 ================= -->
+  <section id="tab-config" hidden>
+    <div class="card">
+      <h2>全部设置 <span class="pill" id="cfgCount"></span></h2>
+      <p class="lead">
+        这里是「全部设置」——所有参数都能改，改完写回 <code>config.json</code> 并立刻生效（只有「服务 / 网页」里的地址、端口要重启）。<br>
+        同一个参数可能还有别的地方能改，谁优先、改哪儿算数，就三句话：<br>
+        ① <b>常用项</b>（模型 / Key / 看图 Key / 温度 / 群聊规则 / 怎么称呼你）在聊天页右上角「⚙️ 设置」里改，那是给人用的入口；<br>
+        ② 在人设调教、表情包、语音条这些页面里能改的，和这里是同一个字段，改哪边都行、别两边一起改；<br>
+        ③ 网页设置（<code>data/settings.json</code>）和人物存档（<code>data/persona.json</code>）会盖住 <code>config.json</code> —— 你在这里改到被它们盖住的项时，保存会顺手把那边的旧值清掉，所以「改哪项、哪项生效」。改完不放心可以刷新看这行的值有没有变。
+      </p>
+      <div class="searchbar">
+        <input type="search" id="cfgSearch" placeholder="搜设置项：输入中文名或字段名，比如「冷却」「sticker」…" />
+        <span class="hits" id="cfgHits"></span>
+      </div>
+      <div class="quickbar" id="cfgQuick">
+        <span class="qlabel">常用：</span>
+        <button type="button" data-q="group">群聊</button>
+        <button type="button" data-q="repeat">刷屏</button>
+        <button type="button" data-q="share">主动分享</button>
+        <button type="button" data-q="care">主动搭话</button>
+        <button type="button" data-q="moments">朋友圈</button>
+        <button type="button" data-q="sticker">表情包</button>
+        <button type="button" data-q="tts">语音</button>
+        <button type="button" data-q="master">主人</button>
+        <button type="button" data-q="" class="on">全部</button>
+      </div>
+      <div id="cfgForm"><p class="muted">加载中…</p></div>
+      <div class="savebar">
+        <button class="primary" id="btnSave" disabled>保存修改</button>
+        <button id="btnRevert" disabled>撤销未保存的改动</button>
+        <button id="btnFetch">重新读取 config.json</button>
+        <span id="dirtyTag"></span>
+        <span class="spacer"></span>
+        <span id="saveMsg" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 提示词 ================= -->
+  <section id="tab-prompt" hidden>
+    <div class="card">
+      <h2>提示词预览 <span class="pill">她真正发给模型的东西</span></h2>
+      <p class="lead">输入一个发送者和一句话，就能看到这次会拼出来的系统提示词；用它确认「主人段」「链接段」「群聊规则」「表情包/语音段」有没有生效。</p>
+      <div class="row">
+        <label>发送者昵称 <input type="text" id="senderName" value="测试用户" /></label>
+        <label>wxid（可空） <input type="text" id="senderId" value="" style="min-width:200px" /></label>
+        <label>场景
+          <select id="chatType">
+            <option value="private">私聊</option>
+            <option value="group">群聊</option>
+          </select>
+        </label>
+        <label>群名 <input type="text" id="chatTitle" value="深海鱼塘" /></label>
+        <label><input type="checkbox" id="readLink" /> 顺带读链接（慢）</label>
+        <button id="btnPrompt">生成提示词</button>
+        <span id="promptTag"></span>
+      </div>
+      <div class="row"><textarea id="msgText">在吗</textarea></div>
+      <div class="copybar"><button id="btnCopy">复制提示词</button><span class="muted" id="promptLen"></span></div>
+      <pre id="promptOut">（还没生成）</pre>
+    </div>
+  </section>
+
+  <!-- ================= 会话 ================= -->
+  <section id="tab-sessions" hidden>
+    <div class="card">
+      <h2>会话与记忆</h2>
+      <p class="lead">这里能看到每个聊天记住的称呼、笔记和最近几条消息；「忘掉这个聊天」只清这一个会话。</p>
+      <div id="sessions"><p class="muted">加载中…</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const fmtTime = (ts) => { try { return new Date(ts).toLocaleString('zh-CN', { hour12:false }); } catch { return String(ts || ''); } };
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function kvRows(rows) {
+  return rows.map(([k, v]) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>').join('');
+}
+
+/* ------------------------------------------------------------------ */
+/* 标签页                                                              */
+/* ------------------------------------------------------------------ */
+function showTab(name) {
+  // 2026-11-26 复查修复（R3 E128/P2）：标签页以前只有视觉上的 .on 类，
+  // 屏幕阅读器读不出「当前在哪一页」，也没法用键盘左右切换。
+  // 现在补齐 role=tab / aria-selected / aria-controls / tabindex 和方向键。
+  for (const b of document.querySelectorAll('#tabs button')) {
+    const on = b.dataset.tab === name;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  }
+  for (const s of ['overview', 'config', 'prompt', 'sessions']) {
+    const el = $('tab-' + s);
+    if (!el) continue;
+    el.hidden = s !== name;
+    el.setAttribute('role', 'tabpanel');
+    el.setAttribute('aria-labelledby', 'tabbtn-' + s);
+    el.tabIndex = -1;
+  }
+  try { localStorage.setItem('whale.debug.tab', name); } catch { /* ignore */ }
+}
+const TAB_ORDER = ['overview', 'config', 'prompt', 'sessions'];
+document.querySelectorAll('#tabs button').forEach((b) => {
+  b.onclick = () => showTab(b.dataset.tab);
+  b.addEventListener('keydown', (ev) => {
+    const i = TAB_ORDER.indexOf(b.dataset.tab);
+    if (i < 0) return;
+    let next = -1;
+    if (ev.key === 'ArrowRight') next = (i + 1) % TAB_ORDER.length;
+    else if (ev.key === 'ArrowLeft') next = (i - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+    else if (ev.key === 'Home') next = 0;
+    else if (ev.key === 'End') next = TAB_ORDER.length - 1;
+    if (next < 0) return;
+    ev.preventDefault();
+    showTab(TAB_ORDER[next]);
+    const btn = document.getElementById('tabbtn-' + TAB_ORDER[next]);
+    if (btn) btn.focus();
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 设置表单：字段说明 / 渲染 / 收集 / 保存                              */
+/* ------------------------------------------------------------------ */
+
+// [中文名, 说明]
+const META = {
+  provider: ['模型服务', 'deepseek / zhipu / siliconflow / qwen / tju / ollama / custom；本机或内网地址可以免 Key'],
+  'server.host': ['监听地址', '只给本机用就保持 127.0.0.1；改成 0.0.0.0 同一 WiFi 的手机也能连（改了要重启）'],
+  'server.port': ['端口', '默认 8787；改了要重启服务，浏览器地址也要跟着改'],
+  'server.openBrowser': ['启动时自动开浏览器', '双击启动脚本时要不要弹出网页'],
+  'log.level': ['日志级别', 'debug 最啰嗦，平时用 info'],
+  'deepseek.provider': ['旧版服务商名', '一般不用动'],
+  'deepseek.apiKey': ['API Key', '留空 = 不改（已配的 Key 不会显示出来）'],
+  'deepseek.baseUrl': ['接口地址', '比如 https://api.deepseek.com'],
+  'deepseek.model': ['模型名', 'deepseek-chat / deepseek-reasoner …'],
+  'deepseek.temperature': ['温度', '0~2，越大越放得开；默认 1.15'],
+  'deepseek.frequencyPenalty': ['频率惩罚', '-2~2，减少复读'],
+  'deepseek.presencePenalty': ['在场惩罚', '-2~2，鼓励换话题'],
+  'deepseek.maxTokens': ['单次最多生成 tokens', '默认 320'],
+  'deepseek.timeoutMs': ['请求超时（毫秒）', ''],
+  'persona.name': ['她的名字', ''],
+  'persona.aliases': ['别名 / 外号', '一行一个；群里喊这些也算叫她'],
+  'persona.age': ['年龄', ''],
+  'persona.job': ['职业', ''],
+  'persona.ownerName': ['她叫你什么', '默认「主人」'],
+  'persona.masterRoast': ['主人骂她时允许还嘴', '关掉 = 只委屈不顶嘴'],
+  'persona.master.names': ['主人名单（微信昵称）', '一行一个；谁填谁就是主人，留空 = 没有主人（微信里改昵称就能冒充，建议同时填 wxid）'],
+  'persona.master.wxids': ['主人名单（wxid）', '一行一个 wxid_xxx —— 微信内部 id，不是你设的微信号；下面「最近说过话的人」里能直接抄'],
+  'persona.appearance': ['外貌', '会进系统提示词'],
+  'persona.personality': ['性格', ''],
+  'persona.background': ['背景设定', ''],
+  'persona.stylePreset': ['整体语气（调教台）', '温柔 / 活泼 / 可爱 / 高冷 / 毒舌 / 正经 / 抽象；在「人设调教」页改'],
+  'persona.styleText': ['自由描述（调教台）', '优先级最高的语气要求，比如「回复别超过两句」'],
+  'persona.emojiLevel': ['颜文字用量（调教台）', '关 / 少 / 正常 / 多'],
+  'persona.emotions': ['有情绪', '会开心、委屈、犯困'],
+  'persona.proactive': ['会主动关心 / 找话题', ''],
+  'persona.opinions': ['有自己的观点', '敢不同意你'],
+  'persona.customPrompt': ['自定义提示词', '整段替换角色设定；群聊指代和准确回答规则始终保留'],
+  'persona.schedule.kind': ['作息类型', '留空 = 按职业自动判断（学生 / 上班族 / 自由职业）；也可以强制 student / work / freelance / custom。装了「她的一天」后会被它接管'],
+  'persona.schedule.enabled': ['按作息过日子', '关掉 = 回到老的「按小时随机挑一件小事」'],
+  'persona.schedule.busyReply': ['上课/上班时谁能立刻得到回应', 'master = 只有主人（默认）；all = 谁都能；none = 谁都不回，等她闲下来'],
+  'persona.schedule.busyNote': ['提示词里提醒「这时候顾不上看手机」', '关掉只写「在干嘛」，不额外要求回复变短'],
+  'persona.schedule.blocks': ['自定义排班', 'kind=custom 时用：一行一个时段，如 08:00-12:00|在上课|忙|1,2,3,4,5'],
+  'persona.schedule.useLife': ['用人设页排好的一天', '人设页点过「刷新她的一天」之后，优先用模型按年龄/职业/身份排出来的作息和心情；关掉就始终用内置模板'],
+  'chat.privateMaxChars': ['私聊每条最多多少字', ''],
+  'chat.masterReply': ['主人发消息调模型回复', '关 = 主人发消息不再产生模型调用；主人指令（画一张 / 拍一拍 / 发朋友圈）不受影响'],
+  'chat.masterAutoReply': ['主人消息的固定回复', '上面的开关关了才用：配一句固定话（如「在忙，稍等~」）；留空 = 主人发消息她不回，只记进历史'],
+  'chat.groupMaxChars': ['群聊每条最多多少字', ''],
+  'chat.historyTurns': ['私聊带多少条历史', '按消息条数算，不是问答轮数'],
+  'chat.groupHistoryTurns': ['群聊带多少条历史', ''],
+  'chat.topicWindow': ['群话题归纳看最近几条', '她回话前会先把最近这些条归纳成「现在在聊什么」，不容易跑题。40 = 看最近 40 条'],
+  'chat.topicGapMinutes': ['隔多少分钟算换话题', '前后两条消息隔太久就不算同一段话题，默认 30'],
+  'chat.maxBubbles': ['一次最多连发几条', '像真人分几条发'],
+  'chat.longTextSplit': ['长回复拆成几条发', '打开后，超过「私聊/群聊每条最多几个字」的回复会按逗号句号拆成多条气泡，比一大段更自然'],
+  'chat.longBubbleCap': ['最多拆成几条', '默认 5；设 0 或 1 等于关掉长文本拆分，回到上面「一次最多连发几条」'],
+  'chat.groupBubbleCap': ['群里最多拆成几条', '默认 2。群聊回复拆成四五条会刷屏，别人也分不清在跟谁说话；每条回复会自动 @ 说话人，配合这个上限用'],
+  'chat.longVoiceFallback': ['拆不开就发语音', '长句没标点、实在拆不开时，整条合成语音发出去（语音没开或群里只允许私聊语音时不生效，仍发文字）'],
+  'chat.discussionMaxChars': ['「分析一下」的长度上限', ''],
+  'chat.emojiChance': ['带 emoji/颜文字的概率', '0 = 跟着调教台的「颜文字用量」自动算（关 0 / 少 12% / 正常 30% / 多 65%）；填 0.2 就强制两成'],
+  'chat.errorReply': ['模型失败时回什么', '默认留空 = 一句话都不说（不出声）。（以前会把「人家潜得太深，回应慢了…」这种技术提示原样发到微信里，现在不会了。）填了才回这一句自定义的话'],
+  'chat.temperatureCeiling': ['温度安全线', '默认 1.2。设置页的「俏皮程度」超过这条线会被自动压回线内 —— 实测温度 1.4 时 DeepSeek 有九成回复是乱码（句子还在但字全是随机拼的，还夹井号和角色标签），1.15 时 0%。想要更活泼请改人设提示词，别靠温度。设 0 = 关掉钳制（不建议）'],
+  'chat.garbleRetry': ['回复像乱码就重写一次', '默认开。万一模型还是跑飞了（出现井号、双竖线、角色标签泄漏、整段自我重复等），会压低温度重写一次；重写还不行这条就干脆不发，免得把字符接龙发到微信里'],
+  'chat.burstWindowSec': ['刷屏时先等几秒再一起回', '连着来的几条（含表情包）合成一批只回一次，不再一条一句地追着回。收到第一条后先等这么久，把紧跟来的几条一起收下。0 = 关掉合批，退回一条一回'],
+  'chat.burstMaxMessages': ['一批最多合成几条', '刷屏很凶时也只收这么多条一起看，多的留到下一批'],
+  'group.requireAt': ['群聊只回被叫到的', '开 = 只有 @ 她或叫她名字才回。同一个开关也在聊天页「设置 → 群聊规则」里；两边改的是同一项'],
+  'group.freeChat': ['允许她偶尔主动接话', '同一个开关也在聊天页「设置 → 群聊规则」里；两边改的是同一项'],
+  'group.freeChatChance': ['主动接话概率', '0~1；0.06 = 6%。也在聊天页「设置 → 群聊规则」里'],
+  'group.importantChance': ['重要回复概率', '0~1；0.9 = 90%。有人问正经问题（问句、求助、约时间）时按这个概率接话，不看闲聊概率。也在聊天页「设置 → 群聊规则」里'],
+  'group.cooldownSec': ['两次回复最少间隔（秒）', ''],
+  'group.importantMinGapSec': ['重要消息之间至少隔几秒', '有人问正经问题时，两次接话之间至少隔这么久。默认 90 秒防连环接话；设 0 = 只用上面的「两次回复最少间隔」'],
+  'group.masterAlwaysReply': ['主人在群里说话永远回', ''],
+  'group.engagedMinutes': ['接话后保持参与多少分钟', ''],
+  'group.silentMinutes': ['冷场多少分钟算话题结束', ''],
+  'group.maxRepliesPerHour': ['每小时最多回几条', '防刷屏'],
+  'group.muteDefaultMinutes': ['免打扰默认时长（分钟）', ''],
+  'group.mutedGroups': ['禁言的群', '一行一个群名；填 * 就是所有群都禁言'],
+  'wechat.staleAfterSec': ['超过多少秒的旧消息直接不回（秒）', '别设太大：桥接堵住一会儿之后，又会去回半小时前的话。默认 60（1 分钟），检查报告 P3-10 建议的区间是 60~120'],
+  'wechat.gameWhitelist': ['在打这些游戏时先不打扰', '一行一个进程名，比如 valorant'],
+  'wechat.awayNotice': ['离开时说一声', ''],
+  'wechat.returnNotice': ['回来时打个招呼', ''],
+  'wechat.queuedMaxAgeSec': ['忙时消息最多排队多久（秒）', '超过就丢掉'],
+  'wechat.queuedMaxChats': ['最多同时排几个会话', ''],
+  'wechat.digestMinutes': ['安静多久后发消息汇总（分钟）', '群里/私聊安静满这么久，把错过的消息合并成一条发给主人；0 = 不发。不再是固定间隔发'],
+  'wechat.digestMinCount': ['攒满多少条才发汇总', '安静后攒下的消息不满这么多条就先不发，继续攒着；攒够再一次性发给主人'],
+  'wechat.quoteReply': ['回复时引用原消息', ''],
+  'wechat.lowBatteryPercent': ['电量低于几 % 说晚安', '0 = 不管电量'],
+  'wechat.ignoreSenders': ['这些会话永不回复', '一行一个（微信团队、订阅号…）'],
+  'wechat.goodnightText': ['电量低时的告别语', ''],
+  'wechat.keyboardFallback': ['UIA 不行时用键盘兜底', ''],
+  'wechat.ocrFallback': ['OCR 兜底（截屏找发送按钮）', '默认关：这台机器上截屏会卡死，别开'],
+  'wechat.skipAmbiguousChat': ['会话名不唯一时不发', '两个好友同名时宁可这条不说，免得回错人'],
+  'wechat.verifySend': ['发完回读数据库确认', '确认这条真落在目标会话里'],
+  'wechat.verifyTimeoutSec': ['回读确认等待多久（秒）', '正常第一次就读到，只有数据库落盘滞后时才拖满；调小让「发送成功」更快返回'],
+  'wechat.allowUnverifiedKeyboard': ['键盘兜底不校验也发', '默认关：读不到当前会话就没法确认发给谁'],
+  'wechat.mediaFailFallback': ['看图/听音失败时照常回', '默认开：识别不出来就说「没看清/没听清」，对方不会觉得石沉大海；关掉则这条消息整条不回'],
+  'wechat.deadChatMinutes': ['发失败后停多久再试（分钟）', '连续两次查不到就停这个会话这么久'],
+  'wechat.voiceSend': ['语音条怎么发', 'auto = 先走模拟麦克风发真语音条，发不出去就退成音频文件（默认）；mic = 只录音，失败就不发；file = 只发音频文件；off = 不发语音'],
+  'wechat.voiceFallbackFile': ['录音失败时改发音频文件', 'auto 模式下无论这里写什么都退；这条是给 voiceSend=mic 留的手动开关'],
+  'wechat.micMode': ['麦克风模式', 'virtual = 只走虚拟声卡（没装就不发）；auto = 有虚拟声卡用虚拟，没有就外放给麦克风'],
+  'wechat.micPlayName': ['虚拟声卡的播放设备名', 'VB-CABLE 装好是 CABLE Input'],
+  'wechat.micRecName': ['虚拟声卡的录音设备名', 'VB-CABLE 装好是 CABLE Output，微信麦克风要选它'],
+  'wechat.rhythmProfile': ['打字节奏', 'natural = 自然；calm = 慢一点；fast = 快一点；off = 不控制节奏（桥接要重启才读新值）。注意：真正决定间隔的是下面三项 writeGapSec / writeBurst / writeCooloffSec，档位只影响光标和按键的抖动'],
+  'wechat.writeGapSec': ['两次发送之间至少隔几秒', '库的 rhythm 节流。库默认 natural 是 2.5~6 秒，一条回复拆成文字+表情包+语音要拖十几秒；默认收到 1.6，实际随机取 1.6~3.5 秒'],
+  'wechat.writeBurst': ['120 秒内最多发几次', '超过就冷却。库默认只有 6 次，群里一热闹就撞上限，第 7 个写动作强制冷却 30~75 秒 —— 那才是「她半天不回」的主因'],
+  'wechat.writeCooloffSec': ['撞上限后冷却几秒', '默认 14，实际随机取 8~20；以前是 30~75 秒'],
+  'wechat.minReplyGapSec': ['同一个人两次回复至少隔几秒', '默认 1.2。以前写死 3 秒起、最长 8 秒，和写动作节流是串联的，两段叠一起就太慢'],
+  'wechat.maxReplyGapSec': ['同上，随机上限（秒）', '每次在这个区间里取一个随机值，不是固定值；默认 3'],
+  'wechat.bubbleGapSec': ['分条气泡之间隔几秒', '数字，默认 0.3；调大一点更像真人慢慢打字'],
+  'wechat.humanPace': ['像真人一点（打字有快慢）', '开了就按字数算打字时间、发之前先愣一下、气泡间隔上下抖；关掉退回「秒发 + 固定间隔」（排障对照用）'],
+  'wechat.typeMsPerChar': ['每个字按多少毫秒算打字时间', '默认 55，大致是手机输入法正常手速；调大更慢更像慢慢敲'],
+  'wechat.typeJitter': ['打字时间的抖动比例', '0.4 = 上下浮动四成；0 = 每条都精确一样（像脚本）'],
+  'wechat.typeMaxSec': ['单条打字时间上限（秒）', '默认 3.2。以前写死 4.5，长回复光打字就要 4.5 秒，加上节流就成了「回了但半天不出来」'],
+  'wechat.attachGapSec': ['文字发完到表情包的前摇（秒）', '默认 0.6。以前写死 1.2 起、最长 3.6，和写动作节流串联后一条「文字+表情包」能拖五秒以上'],
+  'wechat.beforeTypeSec': ['收到消息先愣几秒再打字', '默认 0.5；调大显得更「过了会儿才看到」'],
+  'wechat.bubbleJitter': ['气泡间隔的抖动比例', '在 bubbleGapSec 上下浮动；固定间隔是最好认的脚本特征'],
+  'wechat.nightQuiet': ['夜间静默时段', '例如 01:30-07:00：这段时间她在睡觉，除了主人的私聊，谁的消息都不发。24 小时秒回是最像机器人的行为；写空串或 off 关闭'],
+  'wechat.maxRepliesPerMin': ['同一会话每分钟最多回几条', '1~8，默认 4。几条消息挤在一秒里发完是最典型的脚本特征，所以不要调太大'],
+  'links.enabled': ['读链接标题 / 摘要', ''],
+  'links.timeoutMs': ['读链接超时（毫秒）', ''],
+  'links.cacheMinutes': ['链接缓存多少分钟', ''],
+  'share.enabled': ['主动分享 / 主动推广', '没事的时候她自己往外发内容（视频 / 表情 / 文案 / 关心）'],
+  'share.windows': ['允许分享的时间段', '一行一个，24 小时制，格式 09:00-12:00；跨零点也认（22:00-02:00）；留空 = 全天'],
+  'share.everyMinutes': ['平均多久分享一次（分钟）', '120 = 大约两小时；这是平均值，会加上下面的浮动'],
+  'share.jitterMinutes': ['时间前后浮动（分钟）', '20 = 在 100~140 分钟之间随机，不至于准点得像机器人'],
+  'share.maxPerDay': ['每天最多几次', '0 = 不限'],
+  'share.quietAfterMinutes': ['刚聊过的会话先跳过（分钟）', '这个会话在这么多分钟内有过消息，就不打扰'],
+  'share.kinds': ['分享形式', '一行一个：video=视频 / sticker=表情 / text=文案 / care=关心；可多选随机'],
+  'share.sources': ['来源', '一行一个，目前支持 bilibili'],
+  'care.enabled': ['主动找你聊天', '没事的时候她会自己发一条，问问你在干啥、累不累'],
+  'care.windows': ['允许搭话的时间段', '一行一个，24 小时制，格式 09:00-12:00；跨零点也认（22:00-02:00）；留空 = 全天'],
+  'care.everyMinutes': ['平均多久搭一次话（分钟）', '90 = 大约一个半小时；这是平均值，会加上下面的浮动'],
+  'care.jitterMinutes': ['时间前后浮动（分钟）', '25 = 在 65~115 分钟之间随机，不至于准点得像机器人'],
+  'care.maxPerDay': ['每天最多几次', '0 = 不限'],
+  'care.quietAfterMinutes': ['刚聊过的会话先跳过（分钟）', '这个会话在这么多分钟内有过消息，就不打扰'],
+  'moments.enabled': ['自动发朋友圈', '她会自己往朋友圈发点什么（默认关着，公开动作要你点头）'],
+  'moments.windows': ['允许发朋友圈的时间段', '一行一个，24 小时制，格式 09:00-12:00；跨零点也认；留空 = 全天'],
+  'moments.freq': ['多久发一条', '填 daily（每天）/ every3Days（每3天）/ weekly（每周）/ biweekly（每两周）/ monthly（每月），留空就用下面的分钟数'],
+  'moments.everyMinutes': ['平均多久发一条（分钟）', '240 = 大约四小时；想要每周一条填 10080。上面的 freq 填了就以它为准'],
+  'moments.jitterMinutes': ['时间前后浮动（分钟）', '40 = 在 200~280 分钟之间随机；周以上的节奏最多浮动 720（半天）'],
+  'moments.maxPerDay': ['每天最多几条', '0 = 不限'],
+  'moments.quietAfterMinutes': ['刚从聊天回来就先别发（分钟）', '刚跟人聊过就不急着发朋友圈'],
+  'moments.kinds': ['发什么形式', '一行一个：text=随手一句 / life=她的一天 / mood=心情；可多选随机'],
+  'moments.useModel': ['用模型现想内容', '关 = 只用内置模板（不花 token）'],
+  'moments.maxChars': ['一条最多几个字', '微信朋友圈正文上限远大于这个，这里只是不让她写小作文'],
+  'moments.useSummary': ['结合这几天的经历和对话', '开 = 发之前回看她最近聊过的话、做过的事，写一条有感而发的'],
+  'moments.summaryDays': ['回看几天', '7 = 这一周；周更的话就填 7，月更就填 30'],
+  'moments.replyChance': ['别人评论她，回复概率', '0 = 从不回，1 = 每条都回；默认 0.6，全回像客服，一次不回又太冷'],
+  'moments.replyMaxPerDay': ['一天最多回几条评论', '0 = 不限；防止她的朋友圈变成聊天室'],
+  'moments.replyCheckMinutes': ['隔多久看一眼有没有新评论（分钟）', '只读库不点界面，没新评论就什么都不做'],
+  'moments.imageSource': ['配图从哪来', 'ai = 让她自己用 AI 画（通义万相）/ search = 上网搜 / auto = 先画，画不出再搜'],
+  'moments.imageModel': ['画图模型（已并入能力中心）', '2026-12-06 起朋友圈配图和聊天发图共用 image.provider / image.model 这一套；这一项只是老配置的存档位，改了不再生效。要换模型去「能力中心」或 image.model'],
+  'moments.imageApiKey': ['画图专用 Key（可留空）', '留空就用能力中心里那家服务商的 Key（一家一把，五项功能共用）。这一项是老的兼容位，建议改去能力中心填'],
+  'image.enabled': ['允许她发自己的照片', '用 data/persona/refs 里的三张参考照画她自己'],
+  'image.mode': ['照片什么时候发', 'command = 只有主人点单；chat = 聊天里她也可能自己发一张'],
+  'image.provider': ['图片模型', 'dashscope = 通义万相（只吃文字）；ark = 火山方舟 Seedream（支持多张参考图，脸更像）；openai = OpenAI Images（gpt-image-1，导入 OpenAI Key 后可用，走 /images/edits 支持人物照+场景照多参考图，脸能像）'],
+  'image.apiKey': ['图片模型的 Key', '留空就借朋友圈配图 / 语音那把 dashscope Key'],
+  'image.apiKeyRef': ['图片模型的 Key（引用）', '不想把明文写在配置里时填 env:变量名 或 file:路径；优先级高于上面那栏。OpenAI / 方舟的 Key 也填这里最安全'],
+  'image.baseUrl': ['图片接口地址', '一般不用填；换代理或自定义接入点时才用'],
+  'image.model': ['文生图模型名', '留空用各家默认：wanx2.1-t2i-turbo / doubao-seedream-4-0-250828。注意它只管「纯文字出图」这条线；走参考图（refMode=auto，也就是默认）时真正决定画面的是下面的「万相图生图模型」——两项都填时以图生图那栏优先'],
+  'image.size': ['出图尺寸', '留空用各家默认（万相 1024*1024 / Seedream 1K）。填了会真的按这个尺寸出：万相写 1024*1024（512~1440，星号分隔）；Seedream 写 1K/2K/4K；OpenAI 只认 1024x1024 / 1536x1024 / 1024x1536'],
+  'image.maxPerDay': ['一天最多画几张', '0 = 不限。一次要 5~30 秒且按张计费，别设太大'],
+  'image.cooldownMinutes': ['两次之间至少隔几分钟', '防止连点烧钱'],
+  'image.refMode': ['参考图怎么用', 'auto = 有哪种用哪种（ark 多参考图；万相拿参考图当底图生成新场景）；off = 一律纯文生图。微信里「不用参考图」可单条跳过'],
+  'image.i2iModel': ['万相图生图模型', '默认 wan2.5-i2i-preview：以参考图为底生成新场景、保持人物一致（真·图生图，不是原地编辑）。这条才是默认路径（有参考图时）真正决定用哪个模型的地方；留空才会退回去用上面的「文生图模型名」'],
+  'image.allowLegacyFallback': ['允许借用语音那把 Key', '关（默认）= 图片模型只用自己那把 Key，不跨着借；开着才会退回去用「语音 / 朋友圈配图」里填的 Key。借别家的 Key 打图片接口只会失败（比如拿阿里云 Key 打火山接口会报 The API key format is incorrect），轻易别开'],
+  'image.promptPrefix': ['生成前缀词（最多 2000 字）', '自动套在画面描述开头，管画风。描述里已有同样的词就不重复。注意单家模型对最终提示词还有各自上限（如万相图生图 800 字，超长部分会被截断）'],
+  'image.promptSuffix': ['生成后缀词（最多 2000 字）', '自动套在画面描述结尾，管画质 / 禁项（如：高清细节，无文字水印）'],
+  'image.places': ['她常去的场景（文字兜底）', '留给还没在「人设」页传场景图的老配置：一张图都没传时，画图按这些房间名猜地点。传了场景图就以图为准（图在 /api/persona/scenes）'],
+  'sticker.generatedQuietMinutes': ['生成图冷却（分钟）', '刚发过一张 AI 生成的照片后，这么多分钟内不再挑生成图当表情，免得一张脸反复出现'],
+  'sticker.policy.groupBlockIntimate': ['群聊不发亲密图', '对象全是 恋人/伴侣/暧昧对象/喜欢的人 的表情，群里不选（混合对象的图不受影响）；关掉 = 旧行为'],
+  'tts.longMaxChars': ['长语音最多几个字', '超过这个字数的整段话会切成几条语音，避免一条语音长得没人愿意听完'],
+  'moments.model': ['朋友圈用的模型', '她写朋友圈正文时用哪个模型；留空 = 跟主模型一致。填 deepseek-reasoner 会更有想法但更慢更贵'],
+  'moments.modelTimeoutMs': ['朋友圈模型超时（毫秒）', '朋友圈生成比聊天更容易写长，超时给得比聊天宽；网络差就调大'],
+  'moments.useProfiles': ['朋友圈结合人物档案', '开 = 发之前看一眼对方档案，写得更贴人；关 = 只按她自己当下的心情写'],
+  'server.strictBridgeAuth': ['桥接鉴权从严', '开（推荐）= 入站口令不对就直接 401，不做任何回环地址兜底；关掉会允许本机无口令调用，仅排障时用'],
+  'sticker.useGenerated': ['表情位可用生成图', '她自己画的照片带场景标签，同档情绪下按概率代替素材库表情'],
+  'sticker.generatedChance': ['生成图当表情的概率', '0~1。0 = 生成图只当日常图片发，不进表情位'],
+  'friend.enabled': ['管好友申请', '开 = 会去读微信「新的朋友」，关 = 完全不碰'],
+  'friend.autoAccept': ['自动同意', '关 = 只读列表给你看，人点头才同意；开 = 符合条件的自己批'],
+  'friend.acceptKeywords': ['一定要含这些词才同意', '一行一个（或逗号分隔）；留空 = 不限。匹配「昵称 + 验证语」'],
+  'friend.denyKeywords': ['含这些词一律不同意', '黑名单优先于白名单'],
+  'friend.addGreeting': ['主动加人时的招呼语', '可以写 {who}，会被换成对方名字'],
+  'friend.maxAddPerDay': ['每天最多主动加几个人', '0 = 不限'],
+  'friend.checkEveryMinutes': ['多久读一次「新的朋友」（分钟）', '桥接端照这个间隔去翻申请列表'],
+  'followup.enabled': ['会追问', '她问了一句、对方半天没回，隔一会儿她再补一句（只接着刚才的话头）'],
+  'followup.idleMinutes': ['多久没回才追问（分钟）', '对方这么久没回，她才补一句；太短会像催命'],
+  'followup.hotIdleMinutes': ['聊得正热时多久没回就接一句（分钟）', '前面几条都是几秒一条、对方只是慢了半拍——这时候静太久她自己会往下顺一句，不然像人走开了'],
+  'followup.hotGapMinutes': ['多快算「聊得正热」（分钟）', '最近几条消息的平均间隔不超过这个数就算火热，改用上面那个更短的等待时间'],
+  'followup.expireMinutes': ['超过多久就不追了（分钟）', '太久的问句再补一句像诈尸，默认 120'],
+  'followup.maxChain': ['同一会话最多追几次', '连着追了这么多次对方还没回，就先放下'],
+  'followup.maxPerDay': ['每天最多追问几次', '所有私聊加起来，0 = 不限'],
+  'followup.minGapMinutes': ['两次追问至少隔多久（分钟）', '防止追完一个人马上追下一个'],
+  'memory.maxSessions': ['最多记几个会话', ''],
+  'memory.maxMessages': ['每个会话记多少条', ''],
+  'memory.maxNotesPerUser': ['每人记几条笔记', ''],
+  'memory.crossChatMemory': ['群里说过的话并进私聊记忆', '开 = 某人在群里说过的话记在「这个人」名下，他来私聊时会被并进这条私聊的记忆（群 → 私聊）'],
+  'memory.groupMemoryPerHour': ['每人每小时最多从群里记几条', '0 = 不从群里记；默认 3，防止群友刷屏把记忆灌满'],
+  'persona.ownerCall': ['怎么称呼主人', '这个账号平时叫主人什么（主人 / 老板 / 哥…）'],
+  'persona.masterRelation': ['主人和你的关系', '一句话，比如「认识十年的朋友」「恋人」；会写进提示词'],
+  'persona.flavor': ['账号类型', 'whale = 默认鲸鲸；custom = 自己建的账号（不套鲸鱼设定和那套脾气）'],
+  'profile.enabled': ['人物档案（好感 / 信任）', '跨会话记住她心里怎么看你：称呼、外号、看法、眼光、好感度、信任值'],
+  'profile.autoScore': ['按聊天内容自动加减好感 / 信任', '单条最多 ±4 / ±3，不会一句话打满；关掉就只手动改'],
+  'profile.maxPeople': ['档案最多存几个人', '超了先丢互动最少的陌生人，手动建的档案不会被丢'],
+  'profile.autoSummarize': ['用模型自动归纳档案（不用手写）', '从聊天记忆里抽称呼/外号/看法/小事写进档案；关掉就只手动写'],
+  'profile.llmScore': ['用模型实时微调好感 / 信任', '比关键词打分更懂语境，异步跑不卡回复；关掉就只走关键词'],
+  'profile.mirrorScale': ['聊天结束按比例落好感 / 信任', '安静归纳时模型给的好感/信任微调，按这个比例记进档案：1=全额，0.6=只记六成，0=不落分（文字照归纳）。把分数拉平一点，单次聊天不容易一次拉满'],
+  'profile.summarizeEvery': ['攒够几条定向消息后才归纳', '太小会频繁调模型，太大档案更新慢'],
+  'profile.summarizeCooldownSec': ['两次归纳最少间隔秒数', '防止对同一个人短时间反复调模型'],
+  'profile.insightQuietMinutes': ['结束聊天后安静多久再完整整理档案（分钟）', '好感/信任的实时镜像随聊天同步走；称呼/外号/看法/小事这些档案文字的完整更新，等安静满这么久再一次性写进档案。0 = 不等安静期，攒够条数就归纳'],
+  'profile.dailyInsight': ['每天 03:00 自动整理档案', '每天凌晨 3 点把所有人档案兜底整理一遍（要接了真模型才跑，演示模式会跳过）。关掉 = 只靠「聊天结束后安静归纳」那一条线'],
+  'profile.insightEveryHours': ['归纳最少隔几小时一次（省钱）', '聊得再热，模型归纳也最多这么久跑一次：这一轮聊完只是「够条件」，真正调模型还要过半天闸门，中间攒下的话到点一次性整理。默认 12 = 半天一次；0 = 关掉闸门，退回「安静够就归纳」'],
+  'profile.birthdayGreet': ['生日当天自动发祝福', '档案里记了生日的人（聊天里说过「我生日是 X 月 X 日」就会自动记下），生日当天她会主动发一句祝福，一天只发一次。关掉 = 不主动发'],
+  'profile.onlineHours': ['记录经常在线时段', '按每个人说话的钟点统计出 TA 一般什么时候在线（聊天页档案里能看到）；主动搭话/主动分享会避开对方明显不在线的时间。关掉 = 不统计、也不看这个'],
+  'profile.lookFromVision': ['识图顺手补外观（已停用）', '2026-11-27 起不再从微信聊天里发来的图片自动识别外貌：表情包/梗图/别人的照片混在一起，只会把档案越攒越脏。外貌改成在「人物档案」页手动传一张 TA 的照片、由你确认后写入。这个开关留着只为兼容老配置文件，打开也不会再写。'],
+  'profile.opinionRefreshDays': ['看法多久重写一次（天）', '「你对 TA 的看法」是长期判断，默认 30 天才重写一次。改小 = 她更频繁地改口；改大 = 几乎不改。另外「下次见到 TA 可以说些什么」默认每轮归纳都能重写，不按天数算。'],
+  'profile.taglineRefreshMinutes': ['「下次见到 TA 可以说些什么」最少隔多久重写（分钟）', '0（默认）= 每轮对话归纳都能重写，接着刚聊完的往下接；填 60 = 至少隔一小时才换一次，免得一句话一套。'],
+  'profile.recovery.enabled': ['开启「随时间恢复」', '好感 / 信任会随时间慢慢回来（气会消，亲近的人会自己升温）；关掉 = 只按聊天打分。好感是好感、信任是信任：好感是情绪回升得快，信任靠行动和时间慢慢赢回，两条线分开算'],
+  'profile.recovery.rules': ['规则（每个关系：好感/信任各自每小时回升多少 / 回升上限）', '直接在下面的表格里填数字：好感、信任各填「每小时回升多少」和「最多回到多少」；填 0 = 不恢复。'],
+  'profile.recovery.negative.affinityEveryHours': ['负分多久淡一次（好感，小时）', '默认 2：好感负分每 2 小时向 0 回升一点'],
+  'profile.recovery.negative.affinityPerStep': ['每次淡多少分（好感）', '默认 0.01：越接近 0 越难彻底消气'],
+  'profile.recovery.negative.affinityCap': ['负分淡到多少封顶（好感）', '默认 0：只会淡回 0，不会变成正分'],
+  'profile.recovery.negative.trustEveryHours': ['负分多久淡一次（信任，小时）', '默认 4：信任碎了更难修，默认时间是好感的一倍'],
+  'profile.recovery.negative.trustPerStep': ['每次淡多少分（信任）', '默认 0.005：信任要靠行动和时间慢慢赢回来'],
+  'profile.recovery.negative.trustCap': ['负分淡到多少封顶（信任）', '默认 0：只会淡回 0，不会变成正分'],
+  'memoryCurve.enabled': ['艾宾浩斯遗忘曲线', '长期记忆按实验曲线衰减，到点复习会记得更久'],
+  'memoryCurve.forgetThreshold': ['保留率低于多少就算「该忘了」', '0.22 ≈ 三周不复习基本忘干净；0.1 更宽容，0.4 忘得很快。注意：默认只是标灰，不会真删'],
+  'memoryCurve.autoForget': ['跌破遗忘线就真的删掉', '关掉（默认）= 只做记号、记忆留着还能读到，不会失忆；打开 = 老行为，真忘、档案里的小事跟着一起删'],
+  'memoryCurve.reviewTarget': ['复习到保留率多少再复习', '0.6 = 掉到六成再复习，间隔会一次比一次长'],
+  'memoryCurve.maxItems': ['最多存几条长期记忆', '超了先归档最想不起来的'],
+  'memoryCurve.maxForgotten': ['已遗忘列表保留几条', '只是留在档案页里可恢复，不影响聊天'],
+  'memoryCurve.hitsBonusCap': ['「被想起来多少次」最多加多少分', '默认 0.45。以前不封顶，一句被想起来 1170 次的口头禅能加 1.53 分（保留率满分才 1.0 分），结果几句废话永远霸榜，真正要紧的大事排到第几十名、进不了每次「想起 8 条」的配额。设 0 = 不用这个信号'],
+  'memoryCurve.importanceWeight': ['大事 / 玩笑在回忆里差多少分', '默认 0.25：大事 +0.25、小事 0、玩笑 -0.25。以前 importance 根本不参与打分，大事和随口开的玩笑完全平等'],
+  'memoryCurve.importantQuota': ['每次回忆先给【大事】留几个名额', '默认 2：回忆 8 条里至少 2 条是真正要紧的事（大事往往只发生过一两次、hits=0，纯按分数排永远排不上）。设 0 = 不保底'],
+  'admin.spell': ['魔咒口令', '在微信里发这段口令可获得管理员权限；留空 = 关闭'],
+  'admin.minutes': ['管理员有效期（分钟）', ''],
+  'admin.allowAll': ['谁发口令都给权限', '关 = 只有主人发才给'],
+  'repeat.enabled': ['对方刷屏就不理', '一直发同一条、或者一直发「。」「，」这类纯标点，就别接话'],
+  'repeat.sameTimes': ['连着几条一样算刷屏', '默认 3：第三遍同样的「在吗」就不回了'],
+  'repeat.punctTimes': ['连着几条纯标点算刷屏', '默认 3：一直「。」「，」的不理他'],
+  'repeat.burstTimes': ['一口气连发几条算刷屏', '默认 12：内容完全不一样也算，专门治「啊啊啊」「图图图」这种连发'],
+  'repeat.burstSeconds': ['连发统计的是多少秒内（秒）', '默认 60。改成 300 = 五分钟内连发够数才算刷屏'],
+  'repeat.windowMinutes': ['多久之内连着发才算（分钟）', '隔了半天再发一句同样的是正常聊天，不算刷屏'],
+  'repeat.quietMinutes': ['判定后安静多久（分钟）', '只是这一条不回，不是永久拉黑；他换句正经话照样能聊'],
+  'control.enabled': ['主人控制总开关', '关掉 = 网页和微信里设的「不理谁」都不生效'],
+  'control.blockedPeople': ['不跟她聊的人', '一行一个，写昵称或 wxid 都行。微信里说「不要跟眭儒恩聊天」也是改这里'],
+  'control.refuseAll': ['谁都不聊（只理主人）', '微信里说「谁都别聊了」打开，说「可以聊了」关掉'],
+  'control.refuseSpeak': ['拒绝时要不要出声', '默认关 = 完全不出声（省得对方追问）；打开 = 回一句下面那句话'],
+  'control.refuseLine': ['拒绝时说的那句话', '默认「现在不太想聊天，晚点再说吧。」'],
+  'vision.apiKey': ['看图 API Key', '默认智谱 GLM-4V-Flash（免费）；留空 = 不改。注意：这里填了会盖住聊天设置里的「看图 API Key」'],
+  'vision.baseUrl': ['看图接口地址', ''],
+  'vision.model': ['看图模型名', ''],
+  'vision.timeoutMs': ['看图超时（毫秒）', ''],
+  'voice.enabled': ['语音转文字', '别人发语音时先转成文字再理解'],
+  'voice.apiKey': ['语音 API Key', '留空则用主模型的 Key'],
+  'voice.baseUrl': ['语音接口地址', ''],
+  'voice.model': ['语音模型名', ''],
+  'voice.timeoutMs': ['语音超时（毫秒）', ''],
+  'voice.maxSeconds': ['超过多少秒的语音不转', ''],
+  'sticker.enabled': ['表情包总开关', '关掉 = 一条表情都不发'],
+  'sticker.dir': ['素材库目录', '留空 = 用项目里的 data/stickers；也可以填绝对路径'],
+  'sticker.chance': ['自动补表情的概率', '0~1 的小数，也认百分数（100 = 100%）；「表情包」页里按 % 填、和策略一起保存。0 = 只在模型点名时发'],
+  'sticker.maxPerReply': ['一条回复最多几个表情', '一般 1 个就够'],
+  'sticker.defaultTag': ['默认情绪', '模型没点名时优先用这个标签'],
+  'sticker.favorite': ['允许发微信「收藏的表情」', '模型写 [[表情:收藏]] 时，桥接点开 ❤ 收藏栏发'],
+  'sticker.moodPick': ['按回复情绪自动挑图', '关掉 = 永远发默认情绪'],
+  'sticker.relationRule': ['按关系规格挑表情', '文件名 信任X_好感Y_对象…_状态…_原名；关掉 = 只按情绪随机挑'],
+  'sticker.recentLimit': ['同一张图隔几张才再发', '防止连着发同一张'],
+  'sticker.variety': ['换着种类发', '上一张是「开心」时，下一张尽量换个情绪；关掉 = 只防同一张图重复'],
+  'sticker.varietyWindow': ['要避开最近几种情绪', '默认 1 = 只避上一张；调大就更不容易连着发同一个情绪'],
+  'sticker.trustTolerance': ['信任容差（挑图的宽松度）', '图要求「信任≥X」，只要 X ≤ 当前信任 + 这个值就能发。默认 45；调大更容易发出来，调小更严格（亲密图只给够信任的人）'],
+  'sticker.vision': ['表情包怎么认', 'cdn = 用微信 CDN 上的图让模型认（推荐、不抢前台）；screenshot = 截屏找（会抢前台，一般别开）；off = 不认，只看文件名'],
+  'sticker.policy': ['发送管理', '冷却 / 每小时每天上限 / 群聊开关 / 免打扰时段 / 静音标签；更推荐在「表情包」页里调'],
+  'sticker.policy.enabled': ['启用发送管理', '关掉 = 不限流（老行为）'],
+  'sticker.policy.cooldownSec': ['两张之间至少隔（秒）', ''],
+  'sticker.policy.maxPerHour': ['每小时最多几张', '0 = 不限'],
+  'sticker.policy.maxPerDay': ['每天最多几张', '0 = 不限'],
+  'sticker.policy.groupEnabled': ['群聊里也发', '关掉 = 只在私聊发'],
+  'sticker.policy.quietHours': ['免打扰时段', '一行一个，如 23:30-08:00；跨零点也认；留空 = 全天'],
+  'sticker.policy.mutedTags': ['静音标签', '一行一个，这些情绪一张都不发'],
+  'sticker.policy.groupMutedTags': ['按群静音的标签', 'JSON，键是群名、值是标签数组；比如 {"某个群":["生气","委屈"]}'],
+  'tts.enabled': ['语音条总开关', '关掉 = 她不发语音'],
+  'tts.model': ['语音合成模型', '默认 qwen3-tts-flash'],
+  'tts.voice': ['默认音色', 'Serena / Cherry / Chelsie / Ethan'],
+  'tts.voiceMode': ['怎么挑音色', 'fixed = 永远用默认音色（最像真人）；rotate = 按随机池顺序轮换；random = 每条随机'],
+  'tts.styleVoices': ['语气专属音色', 'JSON：{"撒娇": "Cherry", "困": "Serena"}；写了就在这个语气下换音色'],
+  'tts.pitch': ['全局音高（半音）', '叠加在每个语气上。正数更尖更幼，负数更低沉；0 = 不改'],
+  'tts.speed': ['全局语速', '1 = 原速，0.9 = 慢一点，1.1 = 快一点'],
+  'tts.volume': ['全局音量', '1 = 原音量；录音走外放时调大一点更容易被麦克风收到'],
+  'tts.sapiVoice': ['Windows 离线语音音色', '断网兜底用；填 --list-tts 里列出的名字，留空 = 自动挑中文女声'],
+  'tts.voices': ['音色池（rotate/random 用）', '一行一个；voiceMode=rotate 时按顺序轮换'],
+  'tts.apiKey': ['语音合成 API Key', '留空则用 voice.apiKey'],
+  'tts.baseUrl': ['语音合成接口地址', '留空用默认的阿里云百炼地址'],
+  'tts.maxChars': ['一条语音最多念多少字', '太长了微信语音会很怪，60 以内合适'],
+  'tts.chance': ['自动补语音的概率', '0.05 = 5%'],
+  'tts.voiceReplyChance': ['对方发语音时她也开口的概率', '默认 0.55'],
+  'tts.longTextChars': ['多长的回复自动转成语音', '一条超过这么多字就一定用语音念整段（默认 40）。因为文字太长时只念一小段不自然，干脆整条说出来。0 = 关掉，回到只按概率'],
+  'tts.alsoSendText': ['发语音时再发一份同样的文字', '默认关：语音念过的内容不再重复打字（文字一遍、语音又念一遍是重复）。打开 = 字幕 + 语音都发，能听也能看'],
+  'tts.privateOnly': ['只在私聊发语音', '群聊里发语音会吵到别人'],
+  'tts.maxPerReply': ['一条回复最多几条语音', ''],
+  'tts.timeoutMs': ['语音合成超时（毫秒）', ''],
+  'tts.engine': ['合成引擎', 'auto = 按 自定义API（配了才上）→ 阿里云 → edge-tts → Windows 离线语音 依次尝试；custom = 只用自定义 API'],
+  'tts.customUrl': ['自定义语音 API 地址', '接别的 TTS 服务 / 自己搭的都行：POST JSON {text,voice,...}，返回音频字节、或 JSON 里带音频 url、或 base64。配了之后 auto 链最优先走它'],
+  'tts.customApiKey': ['自定义语音 API Key', '可选，会以 Authorization: Bearer 发过去'],
+  'tts.customVoice': ['自定义 API 音色名', '名字随便起，你的 API 认得就行；留空 = 把「默认音色」原样传过去'],
+  'tts.edgeVoice': ['edge-tts 音色', '装了 edge-tts 才有用'],
+  'tts.styles': ['语气（变调变速）', 'pitch 单位是半音，speed 是倍速；[[语音:话|撒娇]] 用它'],
+  'tts.styles.撒娇.pitch': ['撒娇 · 音高（半音）', ''],
+  'tts.styles.撒娇.speed': ['撒娇 · 语速', ''],
+  'tts.styles.撒娇.volume': ['撒娇 · 音量', ''],
+  'tts.styles.撒娇.label': ['撒娇 · 显示名', ''],
+  'tts.styles.开心.pitch': ['开心 · 音高（半音）', ''],
+  'tts.styles.开心.speed': ['开心 · 语速', ''],
+  'tts.styles.开心.volume': ['开心 · 音量', ''],
+  'tts.styles.开心.label': ['开心 · 显示名', ''],
+  'tts.styles.生气.pitch': ['生气 · 音高（半音）', ''],
+  'tts.styles.生气.speed': ['生气 · 语速', ''],
+  'tts.styles.生气.volume': ['生气 · 音量', ''],
+  'tts.styles.生气.label': ['生气 · 显示名', ''],
+  'tts.styles.委屈.pitch': ['委屈 · 音高（半音）', ''],
+  'tts.styles.委屈.speed': ['委屈 · 语速', ''],
+  'tts.styles.委屈.volume': ['委屈 · 音量', ''],
+  'tts.styles.委屈.label': ['委屈 · 显示名', ''],
+  'tts.styles.困.pitch': ['困 · 音高（半音）', ''],
+  'tts.styles.困.speed': ['困 · 语速', ''],
+  'tts.styles.困.volume': ['困 · 音量', ''],
+  'tts.styles.困.label': ['困 · 显示名', ''],
+  'tts.styles.正经.pitch': ['正经 · 音高（半音）', ''],
+  'tts.styles.正经.speed': ['正经 · 语速', ''],
+  'tts.styles.正经.volume': ['正经 · 音量', ''],
+  'tts.styles.正经.label': ['正经 · 显示名', ''],
+  'gateway.wechat.enabled': ['微信网关（方案B）', '本地桥接用不到这个开关'],
+  'gateway.wechat.inboundToken': ['微信入站口令', '必须和桥接脚本一致，否则服务端返回 401'],
+  'gateway.wechat.inboundTokenRef': ['微信入站口令（引用）', '口令存到文件里、配置只写 file:路径 或 env:变量名，别把明文留在 config.json 里（旧口令泄露是审计里最常见的一条）'],
+  'gateway.wechat.autoToken': ['自动生成并轮换口令', '开 = 服务端自己生成随机口令并定期换，桥接那边要能读到同一个文件才行；关 = 用上面那栏固定口令'],
+  'gateway.wechat.rotationGraceSec': ['旧口令再用多久（秒）', '轮换后旧口令还能活这么久，给桥接重连留缓冲。86400 = 一天；0 = 轮换后立刻旧口令作废'],
+  'gateway.wechat.inboundTokenSource': ['口令从哪来（只读）', '服务端算出来的：env:变量名 / 文件 / config / generated:file:…，用来判断「现在到底在用哪一把口令」。这一项是运行时状态，改了不生效'],
+  'gateway.wechat.inboundTokenMasked': ['当前口令（只显示后几位）', '掩码显示，方便核对桥接那边读到的是不是同一把。要看全文请直接看 data/secrets 里的文件'],
+  'gateway.wechat.inboundTokenFile': ['口令文件位置（只读）', '自动生成或 file: 引用时的实际文件路径；桥接脚本读的就是这个文件'],
+  'gateway.wechat.previousInboundToken': ['上一把口令（兼容期内·不回显）', '轮换后旧口令还能用一段时间；出于安全网页只显示「已设置」，不会把明文发回来。过点自动清掉'],
+  'gateway.wechat.previousInboundTokenWeak': ['上一把是不是弱口令', 'true = 那个旧口令是 change-me-* 这类出厂弱口令，尽早让桥接换读新文件'],
+  'gateway.wechat.previousInboundTokenUntil': ['旧口令还能用到什么时候', '时间戳（毫秒）。到点后旧口令彻底失效，桥接必须已经读到新口令'],
+  'gateway.douyin.inboundTokenSource': ['口令从哪来（只读）', '同微信那条：env / 文件 / config / generated:file:'],
+  'gateway.douyin.inboundTokenMasked': ['当前口令（只显示后几位）', '掩码显示，用来核对桥接读到的是不是同一把'],
+  'gateway.douyin.inboundTokenFile': ['口令文件位置（只读）', '自动生成或 file: 引用时的实际文件路径'],
+  'gateway.douyin.previousInboundToken': ['上一把口令（兼容期内·不回显）', '轮换后旧口令还能用一段时间；出于安全网页只显示「已设置」，不会把明文发回来'],
+  'gateway.douyin.previousInboundTokenWeak': ['上一把是不是弱口令', 'true = 旧口令是出厂弱口令，尽快换掉'],
+  'gateway.douyin.previousInboundTokenUntil': ['旧口令还能用到什么时候', '时间戳（毫秒），到点彻底失效'],
+  'gateway.wechat.outboundUrl': ['微信出站地址', '本地桥接留空即可（回复走 HTTP 响应体）'],
+  'gateway.wechat.outboundHeaders': ['出站附加请求头', 'JSON，比如 {"Authorization":"Bearer x"}'],
+  'gateway.wechat.sendBubbles': ['长回复拆成多条气泡发', '只影响配了「出站地址」的中转模式：打开后长回复会一条条发出去，而不是挤成一大段。本地桥接不需要这个开关'],
+  'gateway.douyin.enabled': ['抖音网关', ''],
+  'gateway.douyin.inboundToken': ['抖音入站口令', ''],
+  'gateway.douyin.inboundTokenRef': ['抖音入站口令（引用）', '和微信那条一样：填 file:路径 或 env:变量名，口令就不落在 config.json 里'],
+  'gateway.douyin.autoToken': ['自动生成并轮换口令', '开 = 服务端自己生成随机口令并定期换；关 = 用上面那栏固定口令'],
+  'gateway.douyin.rotationGraceSec': ['旧口令再用多久（秒）', '轮换后旧口令还能活这么久，给桥接重连留缓冲'],
+  'gateway.douyin.inboundTokenSource': ['口令从哪来（只读）', '同微信那条：env / 文件 / config / generated:file:'],
+  'gateway.douyin.inboundTokenMasked': ['当前口令（只显示后几位）', '掩码显示，用来核对桥接读到的是不是同一把'],
+  'gateway.douyin.inboundTokenFile': ['口令文件位置（只读）', '自动生成或 file: 引用时的实际文件路径'],
+  'gateway.douyin.previousInboundToken': ['上一把口令（兼容期内·不回显）', '轮换后旧口令还能用一段时间；出于安全网页只显示「已设置」，不会把明文发回来'],
+  'gateway.douyin.previousInboundTokenWeak': ['上一把是不是弱口令', 'true = 旧口令是出厂弱口令，尽快换掉'],
+  'gateway.douyin.previousInboundTokenUntil': ['旧口令还能用到什么时候', '时间戳（毫秒），到点彻底失效'],
+  'gateway.douyin.outboundUrl': ['抖音出站地址', ''],
+  'gateway.douyin.outboundHeaders': ['抖音出站附加请求头', 'JSON'],
+  'gateway.douyin.sendBubbles': ['长回复拆成多条气泡发', '同微信那一项，只影响中转模式'],
+  'douyin.enabled': ['抖音私信桥接', '开 = examples/douyin_bridge.mjs 会自己开一个 Edge 窗口登录抖音网页版、读私信、替你回'],
+  'douyin.browserPath': ['用哪个浏览器', '留空 = 自动找 Edge / Chrome；也可以填 msedge.exe 的完整路径'],
+  'douyin.profileDir': ['抖音登录态目录', '删掉这个目录 = 退出登录（下次要重新扫码）'],
+  'douyin.pollSeconds': ['多久看一次新私信（秒）', '太小容易被风控，20~60 秒比较稳'],
+  'douyin.onlyFrom': ['只回这些人', '一行一个抖音昵称或 uid；留空 = 谁都回（建议先填自己测试）'],
+  'douyin.maxReplyChars': ['抖音回复最长多少字', '超了会截断'],
+  'douyin.quietHours': ['免打扰时段', '一行一个，如 23:30-08:00；留空 = 全天都回'],
+};
+
+const SECRET = new Set(['deepseek.apiKey', 'vision.apiKey', 'voice.apiKey', 'tts.apiKey', 'tts.customApiKey', 'moments.imageApiKey', 'image.apiKey', 'gateway.wechat.inboundToken', 'gateway.douyin.inboundToken']);
+// 2026-11-26 审计修复：魔咒口令也是密钥（拿到它 = 管理员权限）。
+// 服务端 /api/config 现在只回「已设置」，这里也要按密钥方式渲染 + 留空不改口径，
+// 但和 API Key 不同的是它允许「清空 = 关闭」，所以单独一组处理。
+const MASK_ONLY = new Set(['admin.spell']);
+const JSON_FIELDS = new Set(['gateway.wechat.outboundHeaders', 'gateway.douyin.outboundHeaders', 'tts.styleVoices', 'sticker.policy.groupMutedTags']);
+const SKIP_TOP = new Set(['paths', 'env', 'root', 'configExists']);
+
+// 分组：顺序 = 显示顺序；没列出来的自动接到「其它」后面。
+// 逻辑：模型 → 人设 → 聊天行为 → 表达方式（表情/语音）→ 主动行为（分享/搭话）
+//     → 记忆系统（档案/记忆/遗忘）→ 感知（看图/听语音）→ 平台接入（微信/抖音/网关）
+//     → 权限（魔咒）→ 辅助（链接）。「平台接入」聚在一起，别把微信桥接夹在语音条和链接中间。
+const ORDER = ['provider', 'server', 'log', 'deepseek', 'persona', 'chat', 'group', 'sticker', 'tts', 'image', 'share', 'care', 'moments', 'followup', 'friend', 'repeat', 'control', 'profile', 'memory', 'memoryCurve', 'vision', 'voice', 'wechat', 'douyin', 'gateway', 'admin', 'links'];
+const SECTION_TITLES = {
+  provider: '服务商',
+  server: '服务 / 网页（改地址、端口要重启）',
+  log: '日志',
+  deepseek: '模型参数（不改也行，用网页设置里的）',
+  persona: '人设（她是谁）',
+  chat: '聊天（回复长度、连发条数）',
+  group: '群聊（什么时候该说话）',
+  sticker: '表情包（发什么、什么时候发）',
+  tts: '语音条（她真的开口说话）',
+  image: '她的照片（自拍 / 图生图）',
+  share: '主动分享视频',
+  care: '主动找你聊天（时间窗 / 频率）',
+  moments: '朋友圈（她发什么 / 多久发一条）',
+  followup: '追问（对方没回时补一句）',
+  friend: '好友（主动加人 / 同意申请）',
+  repeat: '刷屏就不理（一直发同一条 / 一直发标点）',
+  control: '主人控制（不和谁聊 / 谁都不聊）',
+  profile: '人物档案（好感 / 信任 / 自动整理）',
+  memory: '记忆',
+  memoryCurve: '遗忘曲线（长期记忆怎么忘）',
+  vision: '看图说话',
+  voice: '语音转文字',
+  wechat: '微信桥接（桥接进程要重启才读新值）',
+  douyin: '抖音私信桥接',
+  gateway: '网关（方案B，一般不用）',
+  admin: '魔咒（管理员权限）',
+  links: '链接阅读',
+};
+
+let CFG = null;
+let SECRETS = {};
+let SHADOWS = {};
+let PROVIDERS = {};
+let ORIG = {};
+
+function fieldId(path) { return 'f_' + path.replace(/[.\-\[\]]/g, '_'); }
+
+/* 「随时间恢复」用表格填，不让人手敲 JSON：一行一个关系 */
+const REC_RELS = [
+  ['master', '主人'],
+  ['former_master', '前主人'],
+  ['family', '家人'],
+  ['friend', '朋友'],
+  ['acquaintance', '熟人'],
+  ['stranger', '陌生人'],
+  ['rival', '对头'],
+  ['enemy', '仇人'],
+];
+
+function recoveryRulesHtml(rules) {
+  const src = rules && typeof rules === 'object' ? rules : {};
+  // 老格式（perHour/cap）也认：好感照旧显示，信任没写就显示「好感的一半」这个实际生效值
+  const rows = REC_RELS.map(([key, label]) => {
+    const r = src[key] || {};
+    const aPer = r.affinityPerHour == null ? (r.perHour || 0) : r.affinityPerHour;
+    const aCap = r.affinityCap == null ? (r.cap || 0) : r.affinityCap;
+    const tPer = r.trustPerHour == null ? Math.round(Number(aPer) * 50) / 100 : r.trustPerHour;
+    const tCap = r.trustCap == null ? aCap : r.trustCap;
+    return '<div class="rec-line">' +
+      '<span class="rec-name">' + esc(label) + '</span>' +
+      '<div class="rec-cell"><span>好感每小时</span><input data-path="profile.recovery.rules.' + key + '.affinityPerHour" data-type="num" type="number" min="0" max="100" step="0.01" value="' + Number(aPer || 0) + '"></div>' +
+      '<div class="rec-cell"><span>好感上限</span><input data-path="profile.recovery.rules.' + key + '.affinityCap" data-type="num" type="number" min="0" max="100" step="0.01" value="' + Number(aCap || 0) + '"></div>' +
+      '<div class="rec-cell"><span>信任每小时</span><input data-path="profile.recovery.rules.' + key + '.trustPerHour" data-type="num" type="number" min="0" max="100" step="0.01" value="' + Number(tPer || 0) + '"></div>' +
+      '<div class="rec-cell"><span>信任上限</span><input data-path="profile.recovery.rules.' + key + '.trustCap" data-type="num" type="number" min="0" max="100" step="0.01" value="' + Number(tCap || 0) + '"></div>' +
+      '</div>';
+  }).join('');
+  return '<div class="rec-table"><div class="rec-head"><span>关系</span><span>好感 · 每小时回升</span><span>好感 · 上限</span><span>信任 · 每小时回升</span><span>信任 · 上限</span></div>' + rows + '</div>';
+}
+
+function labelOf(path) {
+  const m = META[path];
+  if (m) return m[0];
+  // 恢复规则的子字段（profile.recovery.rules.主人.affinityPerHour 这类）给中文兜底，错误提示不出现英文
+  if (path.startsWith('profile.recovery.rules.')) {
+    const parts = path.split('.');
+    const tail = parts[parts.length - 1];
+    const relKey = parts[parts.length - 2];
+    const rel = REC_RELS.find(([k]) => k === relKey);
+    const relName = rel ? rel[1] : relKey;
+    if (tail === 'affinityPerHour' || tail === 'perHour') return relName + ' · 好感每小时回升';
+    if (tail === 'affinityCap' || tail === 'cap') return relName + ' · 好感回升上限';
+    if (tail === 'trustPerHour') return relName + ' · 信任每小时回升';
+    if (tail === 'trustCap') return relName + ' · 信任回升上限';
+  }
+  const last = path.split('.').slice(-1)[0];
+  return last.replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+
+function hintOf(path) {
+  return META[path] ? META[path][1] : '';
+}
+
+function fieldHtml(path, value, siblings) {
+  const label = labelOf(path);
+  // 「她的一天」装进来的作息是 life.json 的投影，改这里会在下次启动被覆盖 —— 只读展示
+  const derived = path === 'persona.schedule.blocks' || path.startsWith('persona.schedule.life.');
+  let hint = hintOf(path);
+  if (derived) hint = (hint ? hint + '；' : '') + '只读：来自「她的一天」(data/life.json)，要改请到人设页';
+  const id = fieldId(path);
+  let input;
+  if (path === 'profile.recovery.rules') {
+    input = recoveryRulesHtml(value);
+  } else if (derived) {
+    const obj = value !== null && typeof value === 'object';
+    const txt = obj ? JSON.stringify(value, null, 2) : String(value == null ? '' : value);
+    input = '<textarea id="' + id + '" data-path="' + path + '" data-type="' + (obj ? 'json' : 'text') + '" rows="' + Math.min(8, Math.max(2, txt.split('\n').length + 1)) + '" readonly>' + esc(txt) + '</textarea>';
+  } else if (SECRET.has(path)) {
+    // 密钥永远不把真值写进 DOM（服务端也会先抹掉），长 Key 也不会掉进「长文本」分支被显示出来
+    const ph = SECRETS[path] ? '已设置（留空 = 不改）' : '还没配';
+    input = '<span class="secret-wrap"><input type="password" id="' + id + '" data-path="' + path + '" data-type="text" value="" placeholder="' + esc(ph) + '" autocomplete="new-password" spellcheck="false">'
+    + '<button class="ghost peek-key eye" type="button" data-peek="' + id + '" data-eye="' + id + '" title="显示/隐藏" aria-label="显示或隐藏">👁</button></span>';
+  } else if (path === 'provider') {
+    const opts = Object.keys(PROVIDERS).map((k) => {
+      const p = PROVIDERS[k] || {};
+      return '<option value="' + esc(k) + '"' + (k === value ? ' selected' : '') + '>' + esc((p.label || k) + '（' + k + '）') + '</option>';
+    }).join('');
+    input = '<select id="' + id + '" data-path="' + path + '" data-type="text">' + opts + '</select>';
+  } else if (path === 'tts.voiceMode') {
+    const opts = [['fixed', '固定一个音色（推荐）'], ['rotate', '按音色池轮换'], ['random', '每条随机']]
+      .map(([k, t]) => '<option value="' + k + '"' + (k === value ? ' selected' : '') + '>' + t + '</option>').join('');
+    input = '<select id="' + id + '" data-path="' + path + '" data-type="text">' + opts + '</select>';
+  } else if (path === 'tts.voice') {
+    // 官方音色 + 音色池里已填的 + 当前值（自定义 API 可以填任意音色名，别让它掉出下拉）
+    const known = ['Serena', 'Cherry', 'Chelsie', 'Ethan'];
+    const extra = [];
+    const pool = (siblings && Array.isArray(siblings.voices)) ? siblings.voices : [];
+    for (const v of [value].concat(pool)) {
+      const s = String(v || '').trim();
+      if (s && !known.includes(s) && !extra.includes(s)) extra.push(s);
+    }
+    const opts = known.concat(extra)
+      .map((k) => '<option value="' + esc(k) + '"' + (k === value ? ' selected' : '') + '>' + esc(k) + '</option>').join('');
+    input = '<select id="' + id + '" data-path="' + path + '" data-type="text">' + opts + '</select>';
+  } else if (typeof value === 'boolean') {
+    input = '<label class="switch"><input type="checkbox" id="' + id + '" data-path="' + path + '" data-type="bool"' + (value ? ' checked' : '') + '><span data-sw="' + id + '">' + (value ? '开' : '关') + '</span></label>';
+  } else if (typeof value === 'number') {
+    input = '<input type="number" step="any" id="' + id + '" data-path="' + path + '" data-type="num" value="' + esc(value) + '">';
+  } else if (Array.isArray(value) && value.some((x) => x !== null && typeof x === 'object')) {
+    // 对象数组（比如作息时段）：以前 join('\n') 会变成一串 [object Object]，保存还会写坏
+    const txt = JSON.stringify(value, null, 2);
+    input = '<textarea id="' + id + '" data-path="' + path + '" data-type="json" rows="' + Math.min(10, Math.max(3, txt.split('\n').length + 1)) + '">' + esc(txt) + '</textarea>';
+  } else if (Array.isArray(value)) {
+    input = '<textarea id="' + id + '" data-path="' + path + '" data-type="list" rows="' + Math.min(8, Math.max(2, value.length + 1)) + '">' + esc(value.join('\n')) + '</textarea>';
+  } else if (isPlainObject(value) && JSON_FIELDS.has(path)) {
+    input = '<textarea id="' + id + '" data-path="' + path + '" data-type="json" rows="3">' + esc(JSON.stringify(value, null, 2)) + '</textarea>';
+  } else if (String(value).length > 48) {
+    input = '<textarea id="' + id + '" data-path="' + path + '" data-type="text" rows="3">' + esc(value) + '</textarea>';
+  } else if (MASK_ONLY.has(path)) {
+    // 魔咒口令：服务端只回「已设置」，不回明文。这里就用普通文本框显示这个状态字，
+    // 不动它 = ORIG 一样 = 不会提交；改成新口令 = 直接覆盖；清空 = 关闭（服务端允许）。
+    input = '<input type="text" id="' + id + '" data-path="' + path + '" data-type="text" value="' + esc(value) + '"'
+      + ' placeholder="还没配" autocomplete="off" spellcheck="false">';
+    hint = (hint ? hint + '；' : '') + '现在显示的是「已设置 / 没配」，不是口令本身 —— 直接写新的就是改口令，清空就是关掉';
+  } else {
+    // 2026-12-06 复检修复（S3）：这里原来不分青红皂白一律 type="password" ——
+    // 71 个非密钥字段（image.provider / image.model / persona.name / deepseek.model…）
+    // 全被渲染成 ••••••，而且没有眼睛可点，用户根本看不到自己填的是什么。
+    // 真正的密钥在上面 SECRET.has(path) 分支就截走了，这里是普通文本字段。
+    input = '<input type="text" id="' + id + '" data-path="' + path + '" data-type="text" value="' + esc(value) + '"'
+      + ' autocomplete="off" spellcheck="false">';
+  }
+  const wide = path === 'profile.recovery.rules' || Array.isArray(value) || (isPlainObject(value) && JSON_FIELDS.has(path)) || String(value).length > 48;
+  // 字段名用小字标在中文名后面，方便对照 config.json（顶层单字段不标，省得「模型服务 provider」重复）
+  // 「随时间恢复」这块要纯中文界面：不挂英文路径小字
+  const showPath = path.includes('.') && !path.startsWith('profile.recovery');
+  const pathTag = showPath ? '<span class="path">' + esc(path) + '</span>' : '';
+  return '<div class="field' + (wide ? ' wide' : '') + '" data-field="' + path + '" data-search="' + esc((label + ' ' + path + ' ' + hint).toLowerCase()) + '">'
+    + '<label for="' + id + '">' + esc(label) + pathTag + '</label>' + input
+    + (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') + '</div>';
+}
+
+function fieldsHtml(obj, prefix) {
+  const flat = [];
+  const subs = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (k.startsWith('_')) continue;
+    const path = prefix ? prefix + '.' + k : k;
+    if (isPlainObject(v) && !JSON_FIELDS.has(path)) subs.push(subHtml(path, v));
+    else flat.push(fieldHtml(path, v, obj));
+  }
+  return (flat.length ? '<div class="fields">' + flat.join('') + '</div>' : '') + subs.join('');
+}
+
+function subHtml(path, obj) {
+  // 子块标题：优先用中文说明；没有就按最后一段字段名给个中文兜底
+  const SUB_TITLES = {
+    'persona.master': '主人名单',
+    'persona.schedule': '作息（她的一天）',
+    'persona.schedule.life': '她的一天（只读，来自 data/life.json）',
+    'sticker.policy': '发送管理（冷却 / 配额 / 免打扰）',
+    'tts.styles': '语气（变调变速）',
+    'gateway.wechat': '微信网关',
+    'gateway.douyin': '抖音网关',
+    'profile.recovery': '好感 / 信任随时间恢复（气会消；好感是情绪回升快，信任靠行动慢慢赢回）',
+    'profile.recovery.negative': '负分淡化（负数会慢慢回到 0，不会变正；好感/信任分开算）',
+    'profile.recovery.rules': '各关系的回升速率（好感/信任各自：每小时回升多少 / 回升上限）',
+  };
+  const title = SUB_TITLES[path] || labelOf(path);
+  return '<div class="sub"><h4>' + esc(title) + '</h4>' + fieldsHtml(obj, path) + '</div>';
+}
+
+function renderForm(config) {
+  const keys = [];
+  for (const k of ORDER) if (k in config && !SKIP_TOP.has(k) && !k.startsWith('_')) keys.push(k);
+  for (const k of Object.keys(config)) if (!keys.includes(k) && !SKIP_TOP.has(k) && !k.startsWith('_')) keys.push(k);
+
+  let html = '';
+  const scalars = [];
+  let fieldTotal = 0;
+  for (const k of keys) {
+    if (k === 'provider') continue;
+    const v = config[k];
+    if (isPlainObject(v)) {
+      html += '<div class="sec"><h3>' + esc(SECTION_TITLES[k] || k) + '</h3>'
+        + (META[k] ? '<p class="secHint">' + esc(META[k][1]) + '</p>' : '')
+        + fieldsHtml(v, k) + '</div>';
+    } else {
+      scalars.push(fieldHtml(k, v));
+    }
+  }
+  const basics = [];
+  if ('provider' in config) basics.push(fieldHtml('provider', config.provider));
+  if (basics.length || scalars.length) {
+    html = '<div class="sec"><h3>' + esc(SECTION_TITLES.provider) + '</h3><p class="secHint">换服务商后，地址和模型名留空就会用该服务商的预设值</p><div class="fields">'
+      + basics.concat(scalars).join('') + '</div></div>' + html;
+  }
+  $('cfgForm').innerHTML = html;
+  fieldTotal = $('cfgForm').querySelectorAll('[data-path]').length;
+  $('cfgCount').textContent = fieldTotal + ' 项可改';
+  wireForm();
+  ORIG = collect();
+  refreshDirty();
+  applySearch($('cfgSearch').value);
+  // 2026-11-26 复查修复（R3 G08）：标出被 settings.json / 环境变量盖住的字段。
+  // 以前影子配置完全不可见 —— 在调试台改完、存也成功，实际行为没变，用户只能猜。
+  markShadows();
+}
+
+/** 把服务端告诉我们的「影子配置」标到对应字段上 */
+function markShadows() {
+  document.querySelectorAll('#cfgForm .shadow-flag').forEach((x) => x.remove());
+  const shadows = (typeof SHADOWS === 'object' && SHADOWS) || {};
+  for (const [path, info] of Object.entries(shadows)) {
+    const input = document.querySelector('#cfgForm [data-path="' + path + '"]');
+    if (!input) continue;
+    const field = input.closest('.field') || input.parentElement;
+    if (!field) continue;
+    const tip = document.createElement('span');
+    tip.className = 'shadow-flag';
+    tip.style.cssText = 'display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#7a5b1a;color:#ffe9b0;font-size:11px;white-space:nowrap';
+    tip.textContent = info && info.by === 'env'
+      ? '被环境变量 ' + (info.keys || []).join('/') + ' 盖住'
+      : '被 settings.json 盖住（这里改了不生效）';
+    tip.title = '这里存的是 config.json；实际生效的是更高优先级的另一份配置。要改这一项，请先去清掉那份。';
+    field.appendChild(tip);
+  }
+}
+
+function applySearch(q) {
+  const key = String(q || '').trim().toLowerCase();
+  const fields = [...document.querySelectorAll('#cfgForm .field')];
+  let hits = 0;
+  for (const f of fields) {
+    const hay = f.dataset.search || '';
+    const show = !key || hay.includes(key);
+    f.hidden = !show;
+    if (show) hits += 1;
+  }
+  // 分组标题：整组都被筛掉就一起藏起来
+  for (const sec of document.querySelectorAll('#cfgForm .sec')) {
+    const any = [...sec.querySelectorAll('.field')].some((f) => !f.hidden);
+    sec.hidden = !any;
+  }
+  $('cfgHits').textContent = key ? '匹配 ' + hits + ' 项' : '';
+  // 手动改搜索词时，上面的「常用」高亮也要跟着掉，不然两个状态对不上
+  syncQuick(key);
+}
+
+function parseValue(el) {
+  const t = el.dataset.type;
+  if (t === 'bool') return el.checked;
+  if (t === 'num') {
+    if (el.value.trim() === '') return null;
+    const n = Number(el.value);
+    return Number.isFinite(n) ? n : NaN;
+  }
+  if (t === 'list') return el.value.split('\n').map((s) => s.trim()).filter((s) => s.length > 0);
+  if (t === 'json') { try { return JSON.parse(el.value); } catch { return undefined; } }
+  return el.value;
+}
+
+function collect() {
+  const map = {};
+  document.querySelectorAll('#cfgForm [data-path]').forEach((el) => { map[el.dataset.path] = parseValue(el); });
+  return map;
+}
+
+function sameValue(a, b) {
+  if (a === b) return true;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+}
+
+function refreshDirty() {
+  if (!ORIG) return [];
+  const now = collect();
+  const changed = [];
+  for (const [p, v] of Object.entries(now)) {
+    if (SECRET.has(p) && v === '') continue;   // 密钥留空 = 不改
+    if (!sameValue(v, ORIG[p])) changed.push(p);
+  }
+  document.querySelectorAll('#cfgForm .field').forEach((box) => {
+    const p = box.dataset.field;
+    const el = box.querySelector('[data-path]');
+    // 恢复规则是子字段（profile.recovery.rules.master.perHour…），改动要归到父块上高亮
+    const hit = changed.includes(p) || changed.some((x) => x.startsWith(p + '.'));
+    box.classList.toggle('changed', hit);
+    box.classList.toggle('invalid', Boolean(el) && el.dataset.type === 'json' && parseValue(el) === undefined);
+  });
+  const btn = $('btnSave');
+  if (btn) {
+    btn.disabled = changed.length === 0;
+    btn.textContent = changed.length ? '保存修改（' + changed.length + ' 项）' : '保存修改';
+  }
+  const rv = $('btnRevert');
+  if (rv) rv.disabled = changed.length === 0;
+  const tag = $('dirtyTag');
+  if (tag) tag.textContent = changed.length ? '已修改 ' + changed.length + ' 项，还没保存' : '';
+  return changed;
+}
+
+function wireForm() {
+  document.querySelectorAll('#cfgForm [data-path]').forEach((el) => {
+    const ev = (el.tagName === 'SELECT' || el.dataset.type === 'bool') ? 'change' : 'input';
+    el.addEventListener(ev, () => {
+      if (el.dataset.type === 'bool') {
+        const tag = document.querySelector('[data-sw="' + el.id + '"]');
+        if (tag) tag.textContent = el.checked ? '开' : '关';
+      }
+      refreshDirty();
+    });
+  });
+}
+
+async function loadConfig() {
+  let d;
+  try {
+    const r = await fetch('/api/config');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d = await r.json();
+  } catch (e) {
+    $('cfgForm').innerHTML = '<p class="bad">读不到 /api/config（' + esc(String(e && e.message || e)) + '）。'
+      + '如果是刚更新过程序，先双击一次「重启鲸鱼娘.bat」让服务加载新代码，然后刷新本页。</p>';
+    return;
+  }
+  if (!d.ok) { $('cfgForm').innerHTML = '<p class="bad">读取失败：' + esc(d.error || '未知错误') + '</p>'; return; }
+  CFG = d.config;
+  SECRETS = d.secrets || {};
+  SHADOWS = d.shadows || {};
+  ORIG = null;
+  renderForm(CFG);
+}
+
+async function saveConfig() {
+  loadState();
+  const now = collect();
+  const patch = {};
+  for (const [p, v] of Object.entries(now)) {
+    if (SECRET.has(p) && v === '') continue;
+    if (sameValue(v, ORIG[p])) continue;
+    if (typeof v === 'number' && Number.isNaN(v)) { $('saveMsg').innerHTML = '<span class="bad">「' + esc(labelOf(p)) + '」不是数字</span>'; return; }
+    if (v === undefined) { $('saveMsg').innerHTML = '<span class="bad">「' + esc(labelOf(p)) + '」的 JSON 写错了</span>'; return; }
+    patch[p] = v;
+  }
+  const keys = Object.keys(patch);
+  if (!keys.length) return;
+  $('btnSave').disabled = true;
+  $('saveMsg').innerHTML = '<span class="muted">保存中…</span>';
+  // 2026-11-26 复查修复（R3 E131）：fetch 没包 try/catch —— 网络一断（服务重启、
+  // WiFi 掉线）就是未捕获的 promise rejection，按钮永远停在「保存中」。
+  let r;
+  let d;
+  try {
+    r = await fetch('/api/config', {
+      method: 'POST',
+      // 2026-11-25 审计修复（report_cfg F-12 / H-10）：服务端现在对
+      // gateway.* / server.* / admin.spell / paths.* 这些能改微信收发通道与监听地址的
+      // 字段要求 X-Whale-Page: 1（只有本站页面发得出来，跨站页面会被预检拦掉）。
+      // 调试台正是改这些字段的地方，不带这个头就会 403「保存失败」，所以这里必须带上。
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({ patch }),
+    });
+    d = await r.json();
+  } catch (err) {
+    $('saveMsg').innerHTML = '<span class="bad">保存失败：连不上服务（' + esc(String((err && err.message) || err))
+      + '）。检查她还在不在跑，或点右上角「刷新」。</span>';
+    $('btnSave').disabled = false;
+    refreshDirty();
+    return;
+  }
+  if (!d || !d.ok) {
+    $('saveMsg').innerHTML = '<span class="bad">保存失败：' + esc((d && d.error) || '未知错误') + '</span>';
+    $('btnSave').disabled = false;
+    refreshDirty();
+    return;
+  }
+  const needRestart = keys.some((k) => k === 'server.port' || k === 'server.host');
+  const cleared = (d.clearedSettings || []).length;
+  $('saveMsg').innerHTML = '<span class="ok">已保存 ' + keys.length + ' 项并生效' +
+    (cleared ? '，顺带清掉网页设置里会盖住它的 ' + cleared + ' 项' : '') + '</span>' +
+    (needRestart ? '<span class="warn"> · 端口 / 地址改动要重启服务才生效</span>' : '');
+  CFG = d.config;
+  SECRETS = d.secrets || SECRETS;
+  SHADOWS = d.shadows || {};
+  ORIG = null;
+  renderForm(CFG);
+  loadState();
+  $('btnSave').disabled = false;
+}
+
+function revertForm() {
+  if (!CFG) return;
+  ORIG = null;
+  renderForm(CFG);
+}
+
+/* ------------------------------------------------------------------ */
+/* 概览                                                                */
+/* ------------------------------------------------------------------ */
+
+function statCard(k, v, cls) {
+  return '<div class="stat' + (cls ? ' ' + cls : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div></div>';
+}
+
+async function loadState() {
+  let s;
+  try {
+    s = await (await fetch('/api/debug/state')).json();
+  } catch {
+    $('statRow').innerHTML = '<p class="bad">读不到服务状态，服务还在跑吗？</p>';
+    return;
+  }
+  const p = s.persona;
+
+  // 顶部状态卡：模型 / 微信桥接 / 表情包 / 语音
+  const gw = (s.gateways || []).find((g) => g.platform === 'wechat') || {};
+  const br = gw.bridge || {};
+  const bridgeTxt = !gw.enabled
+    ? '<span class="warn">未启用</span>'
+    : br.online
+      ? '<span class="ok">在线</span><small>' + (br.uia ? 'UIA 正常' : 'UIA 异常') + (br.account ? ' · ' + esc(br.account) : '') + '</small>'
+      // 2026-12-10 队长修复（P0）：只能说「为什么没起来」才有用。
+      // 实测微信没登录时桥接 17 分钟重拉 10 次，这里原来一直只有「离线 / 没收到心跳」，
+      // 用户根本不知道要去把微信打开。真因由桥接端写 data/bridge-last-error.json，
+      // 服务端按平台透出成 gw.lastError。
+      : (function () {
+          const le = gw.lastError;
+          const why = le && le.active !== false ? (le.hint || le.message || '') : '';
+          const tail = br.lastSeenSec == null ? '没收到心跳' : '上次心跳 ' + br.lastSeenSec + ' 秒前';
+          return why
+            ? '<span class="bad">没起来</span><small>' + esc(why) + '</small>'
+            : '<span class="bad">离线</span><small>' + tail + '</small>';
+        })();
+  const st = s.sticker || {};
+  const stGate = st.gate || {};
+  const stTxt = st.enabled === false
+    ? '<span class="warn">已关闭</span>'
+    : '<span class="ok">开启</span><small>' + (st.files || 0) + ' 张 / ' + (st.tags || []).length + ' 个标签</small>';
+  const ttsOn = Boolean(s.tts && s.tts.enabled !== false);
+  const ttsTxt = ttsOn
+    ? '<span class="ok">开启</span><small>' + esc((s.tts && s.tts.voice) || '') + (s.tts && s.tts.privateOnly !== false ? ' · 仅私聊' : '') + '</small>'
+    : '<span class="warn">已关闭</span>';
+  $('statRow').innerHTML = [
+    statCard('模型', s.llm.mock ? '<span class="warn">演示模式</span>' : '<span class="ok">' + esc(s.llm.providerLabel) + '</span>', ''),
+    statCard('微信桥接', bridgeTxt, ''),
+    statCard('表情包', stTxt, ''),
+    statCard('语音条', ttsTxt, ''),
+    statCard('记忆', (s.memory.sessions || 0) + ' 个聊天<small>' + (s.memory.messages || 0) + ' 条</small>', ''),
+    statCard('现在', esc(s.nowLabel) + '<small>' + esc(s.mood.name) + '</small>', ''),
+  ].join('');
+
+  const masterRows = [
+    ['名字', '<strong>' + esc(p.name) + '</strong>'],
+    ['别名（叫她这些会回应）', esc((p.aliases || []).join('、'))],
+    ['唯一的主人（昵称）', (p.master.names || []).length ? esc(p.master.names.join('、')) : '<span class="bad">未设置</span>'],
+    ['唯一的主人（wxid）', (p.master.wxids || []).length ? esc(p.master.wxids.join('、')) : '<span class="warn">未设置（只靠昵称识别）</span>'],
+  ];
+  const mw = p.master.warnings || [];
+  if (mw.length) masterRows.push(['⚠ 主人名单有问题', '<span class="warn">' + mw.map(esc).join('<br>') + '</span>']);
+  const senders = s.senders || [];
+  masterRows.push(['最近说过话的人（真实 senderId）', senders.length
+    ? senders.map((x) => esc(x.name || '(无名)') + ' · <code>' + esc(x.uid) + '</code>' + (x.platform === 'wechat' ? '' : ' <span class="muted">(' + esc(x.platform || 'web') + ')</span>')).join('<br>')
+      + '<br><span class="muted">主人名单的 wxids 该填的是上面这串 id，不是你设置的微信号</span>'
+    : '<span class="muted">还没有记录</span>']);
+  masterRows.push(['当前心情 / 在干嘛', esc(s.mood.name) + ' · ' + esc(s.activity)]);
+  masterRows.push(['现在时间', esc(s.nowLabel)]);
+  $('tIdentity').innerHTML = kvRows(masterRows);
+
+  $('tModel').innerHTML = kvRows([
+    ['模式', s.llm.mock ? '<span class="tag warn">演示模式（内置台词）</span>' : '<span class="tag ok">真实模型</span>'],
+    ['模型服务', esc(s.llm.providerLabel)],
+    ['模型名', '<code>' + esc(s.llm.model) + '</code>'],
+    ['接口地址', '<code>' + esc(s.llm.baseUrl) + '</code>'],
+    ['API Key', s.llm.apiKeyMasked ? '<code>' + esc(s.llm.apiKeyMasked) + '</code>' : (s.llm.needsKey ? '<span class="bad">未配置</span>' : '不需要')],
+    ['温度 / 频率惩罚 / 在场惩罚', esc(s.llm.temperature) + ' / ' + esc(s.llm.frequencyPenalty) + ' / ' + esc(s.llm.presencePenalty)],
+    ['演示模式开关（settings.json）', s.llm.mockSetting === null ? '自动' : esc(s.llm.mockSetting)],
+  ]);
+
+  $('tChat').innerHTML = kvRows([
+    ['私聊回复上限', esc(s.chat.privateMaxChars) + ' 字'],
+    ['群聊回复上限', esc(s.chat.groupMaxChars) + ' 字'],
+    ['群聊只回被叫到的', s.group.requireAt ? '是' : '否'],
+    ['允许主动接话', s.group.freeChat ? '是（' + Math.round(s.group.freeChatChance * 100) + '%）' : '否'],
+    ['接话冷却 / 每小时上限', s.group.cooldownSec + ' 秒 / ' + s.group.maxRepliesPerHour + ' 句'],
+    ['链接阅读', s.links.enabled ? '开启（超时 ' + s.links.timeoutMs + 'ms）' : '关闭'],
+    ['语态（主人在微信里调的）', (s.personaStyle.preset || s.personaStyle.text) ? esc((s.personaStyle.preset || '自定义') + (s.personaStyle.text ? '：' + s.personaStyle.text : '')) : '默认'],
+    ['禁言的群', (s.personaStyle.mutedGroups || []).length ? esc(s.personaStyle.mutedGroups.map((x) => (x === '*' ? '所有群' : x)).join('、')) : '无'],
+    ['颜文字用量', esc(s.personaStyle.emoji || '正常') + ' <span class="muted">（实际概率 ' + Math.round(((s.chat && s.chat.emojiChance) || 0) * 100) + '%）</span>'],
+    ['魔咒（管理员权限）', s.admin.configured ? '已配置 <code>' + esc(s.admin.spellMasked) + '</code>，生效 ' + s.admin.minutes + ' 分钟' : '<span class="warn">未配置</span>'],
+  ]);
+
+  // 2026-12-10 队长修复：lastError 现在是对象（{at, message, hint, ...}），
+  // 直接拼字符串会显示成 [object Object]（截图 m04187 右下角）。
+  const errText = (e) => {
+    if (!e) return '';
+    if (typeof e === 'string') return e;
+    if (e.active === false) return '';        // 超过一天的老错误不再吓人
+    return e.hint || e.message || '';
+  };
+  const gwLines = (s.gateways || []).map((g) => {
+    const why = errText(g.lastError);
+    return esc(g.platform) + '：' + (g.enabled ? '<span class="ok">已启用</span>' : '<span class="warn">未启用</span>')
+      + '，收到 ' + g.received + ' 条，发出 ' + g.sent + ' 条'
+      + (why ? '，<span class="bad">最后错误：' + esc(why) + '</span>' : '');
+  }).join('<br>');
+  $('tGate').innerHTML = kvRows([
+    ['微信 / 抖音网关', gwLines || '<span class="muted">无</span>'],
+    ['记忆会话数', esc(s.memory.sessions)],
+    ['消息 / 笔记', esc(s.memory.messages) + ' / ' + esc(s.memory.notes)],
+    ['累计收到 / 回复', esc(s.memory.totalMessages) + ' / ' + esc(s.memory.totalReplies)],
+    ['当前账号', s.account ? ('<span class="ok">' + esc(s.account.name) + '</span> <span class="muted">（' + esc(s.account.label || '') + '，共 ' + esc(s.accounts) + ' 个账号）</span>') : '<span class="muted">未启用</span>'],
+    ['人物档案', s.profiles ? (s.profiles.total + ' 人 <span class="muted">（主人 ' + s.profiles.masters + ' / 前主人 ' + s.profiles.formerMasters + '）</span>') : '<span class="muted">未启用</span>'],
+    ['遗忘曲线', s.memoryCurve ? ('活跃 ' + s.memoryCurve.active + ' 条 / 已忘 ' + s.memoryCurve.forgotten + ' 条 / 平均保留 ' + Math.round((s.memoryCurve.avgRetention || 0) * 100) + '%') : '<span class="muted">未启用</span>'],
+    ['记忆文件', '<code>' + esc(s.paths.storeFile) + '</code>'],
+    ['档案 / 曲线', '<code>' + esc(s.paths.profilesFile || '') + '</code><br><code>' + esc(s.paths.memoryCurveFile || '') + '</code>'],
+    ['账号 / 人设', '<code>' + esc(s.paths.accountsFile || '') + '</code><br><code>' + esc(s.paths.personaFile || '') + '</code>'],
+    ['配置文件', '<code>' + esc(s.paths.configFile) + '</code>'],
+  ]);
+
+  // 表情包 / 语音条明细
+  const policy = (stGate && stGate.policy) || {};
+  const counts = (stGate && stGate.counts) || {};
+  const chance = (stGate && stGate.chance) || {};
+  const stRows = [
+    ['素材库', st.enabled === false ? '<span class="warn">总开关关了</span>' : (st.files || 0) + ' 张 · ' + (st.tags || []).length + ' 个标签'],
+    ['发送管理', policy.enabled === false ? '<span class="warn">不限流</span>' : '开启'
+      + '（间隔 ' + (policy.cooldownSec || 0) + ' 秒 · 每小时 ' + (policy.maxPerHour || '不限') + ' · 每天 ' + (policy.maxPerDay || '不限') + '）'],
+    ['今天 / 这一小时', (counts.day || 0) + ' 张 / ' + (counts.hour || 0) + ' 张'],
+    ['自动补表情概率', (chance.percent == null ? '–' : chance.percent + '%') + (chance.odd ? ' <span class="warn">（config 里填的是 ' + esc(chance.raw) + '，按百分数算了）</span>' : '')],
+    ['免打扰 / 静音标签', ((policy.quietHours || []).join('、') || '无') + ' / ' + ((policy.mutedTags || []).join('、') || '无')],
+    ['最近一次发送', stGate && stGate.lastAt ? esc(fmtTime(stGate.lastAt)) + (stGate.lastFile ? '（' + esc(stGate.lastFile) + '）' : '') : '<span class="muted">还没发过</span>'],
+  ];
+  if (stGate && stGate.blocked) stRows.push(['刚被拦下的原因', '<span class="warn">' + esc(stGate.blocked.reason) + '</span>']);
+  for (const n of (st.lastNotes || [])) stRows.push(['本次没发', '<span class="warn">' + esc(n) + '</span>']);
+  stRows.push(['语音条', ttsOn ? '开启（' + esc((s.tts && s.tts.voice) || '') + '，概率 ' + Math.round(((s.tts && s.tts.chance) || 0) * 100) + '%）' : '<span class="warn">已关闭</span>']);
+  $('tSticker').innerHTML = kvRows(stRows);
+}
+
+async function loadSessions() {
+  const d = await (await fetch('/api/debug/sessions')).json();
+  const host = $('sessions');
+  if (!d.sessions.length) { host.innerHTML = '<p class="muted">还没有任何会话记忆。</p>'; return; }
+  host.innerHTML = d.sessions.map((s) => {
+    const notes = (s.profiles || []).filter((p) => p.notes.length).map((p) => esc(p.name) + '：' + esc(p.notes.join('；'))).join('<br>');
+    const msgs = (s.messages || []).slice(-8).map((m) => '<li>' + (m.role === 'assistant' ? '鲸鲸' : esc(m.name)) + '：' + esc(String(m.text).slice(0, 90)) + '</li>').join('');
+    return '<div class="sess"><div class="head"><strong>' + esc(s.title || s.key) + '</strong>'
+      + '<span class="tag">' + (s.chatType === 'group' ? '群聊' : '私聊') + '</span>'
+      + '<span class="muted">' + esc(s.key) + '</span>'
+      + '<span class="muted">' + s.messageCount + ' 条消息 · 最后活跃 ' + fmtTime(s.lastActiveAt) + '</span>'
+      + (s.adminUntil && s.adminUntil > Date.now() ? '<span class="tag ok">管理员生效中</span>' : '')
+      + '<span class="spacer"></span><button class="danger" data-reset="' + esc(s.key) + '">忘掉这个聊天</button></div>'
+      + (notes ? '<p class="notes">记住的事：<br>' + notes + '</p>' : '')
+      + (msgs ? '<ul>' + msgs + '</ul>' : '')
+      + '</div>';
+  }).join('');
+  host.querySelectorAll('[data-reset]').forEach((btn) => {
+    // 2026-11-26 复查修复（R3 E132）：确认框里以前显示内部 key（web:default:private 这种），
+    // 对用户没有意义。现在用会话标题 + 消息条数，让人看清到底删的是哪一段。
+    btn.addEventListener('click', async () => {
+      const key = btn.getAttribute('data-reset');
+      const sess = (d.sessions || []).find((x) => x.key === key) || {};
+      const title = String(sess.title || '').trim() || '这个聊天';
+      const count = Number(sess.messageCount) || 0;
+      if (!confirm('确定清空「' + title + '」的记忆？\n这会删掉 ' + count + ' 条聊天记录和她记下的事，不能撤销。')) return;
+      btn.disabled = true;
+      btn.textContent = '清理中…';
+      try {
+        const rr = await fetch('/api/debug/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+        const out = await rr.json().catch(() => ({}));
+        if (!out.ok) throw new Error(out.error || '没清成');
+        loadSessions();
+        loadState();
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '忘掉这个聊天';
+        alert('清空失败：' + String((e && e.message) || e));
+      }
+    });
+  });
+}
+
+async function makePrompt() {
+  $('promptTag').textContent = '生成中…';
+  const body = {
+    senderName: $('senderName').value.trim(),
+    senderId: $('senderId').value.trim(),
+    chatType: $('chatType').value,
+    chatTitle: $('chatTitle').value.trim(),
+    text: $('msgText').value,
+    readLink: $('readLink').checked,
+  };
+  const r = await fetch('/api/debug/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!d.ok) { $('promptTag').innerHTML = '<span class="bad">' + esc(d.error || '出错') + '</span>'; return; }
+  $('promptOut').textContent = d.system;
+  $('promptLen').textContent = '共 ' + d.system.length + ' 字 · 链接段：' + (d.linkText ? '有' : '无');
+  const why = !d.master ? '' : d.master.reason === 'wxid'
+    ? '（按 wxid 认的）'
+    : d.master.reason === 'nickname'
+      ? '（按昵称认的）'
+      : d.master.reason === 'name_blocked'
+        ? '（昵称对得上，但 master.wxids 里配了真 wxid，微信里不认昵称）'
+        : '';
+  $('promptTag').innerHTML = (d.isMaster
+    ? '<span class="tag ok">识别为主人' + esc(why) + '</span>'
+    : '<span class="tag">普通关系（不叫主人）' + esc(why) + '</span>')
+    + ((d.master && d.master.warnings && d.master.warnings.length)
+      ? '<div class="muted">' + d.master.warnings.map(esc).join('<br>') + '</div>'
+      : '');
+}
+
+$('btnReload').addEventListener('click', () => { loadConfig(); loadState(); loadSessions(); });
+/* 2026-11-25 审计修复（D22/F59）：密钥框改成 password 后给个显隐切换（事件委托，字段是动态渲染的） */
+/* 2026-11-26 复查修复（R3 E110）：点开「显示」的密钥框 30 秒没人动就自动遮回去 ——
+   以前点开就一直明文摆着，人走开（或录屏/截图）就漏了。鼠标移开+失焦也立刻遮回。 */
+const _peekTimers = new Map();
+function _hidePeek(input, btn) {
+  if (!input || input.type !== 'text') return;
+  input.type = 'password';
+  if (btn) btn.textContent = '👁';
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.peek-key');
+  if (!btn) return;
+  const input = document.getElementById(btn.getAttribute('data-peek'));
+  if (!input) return;
+  input.type = input.type === 'password' ? 'text' : 'password';
+  btn.textContent = input.type === 'password' ? '👁' : '🙈';
+  const old = _peekTimers.get(input.id);
+  if (old) { clearTimeout(old); _peekTimers.delete(input.id); }
+  if (input.type === 'text') {
+    const t = setTimeout(() => { _hidePeek(input, btn); _peekTimers.delete(input.id); }, 30000);
+    _peekTimers.set(input.id, t);
+    input.addEventListener('blur', () => _hidePeek(input, btn), { once: true });
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  document.querySelectorAll('.peek-key').forEach((btn) => {
+    _hidePeek(document.getElementById(btn.getAttribute('data-peek')), btn);
+  });
+});
+$('btnFetch').addEventListener('click', async () => {
+  if (refreshDirty().length && !confirm('有没保存的改动，重新读取会丢掉它们，继续？')) return;
+  await loadConfig();
+  $('saveMsg').innerHTML = '<span class="muted">已重新读取 config.json</span>';
+});
+$('btnSave').addEventListener('click', saveConfig);
+$('btnRevert').addEventListener('click', () => {
+  if (confirm('放弃所有没保存的改动？')) { revertForm(); $('saveMsg').innerHTML = '<span class="muted">已撤销未保存的改动</span>'; }
+});
+$('btnPrompt').addEventListener('click', makePrompt);
+$('btnCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('promptOut').textContent); $('promptLen').textContent = '已复制'; }
+  catch { $('promptLen').textContent = '复制失败，手动选中吧'; }
+});
+$('cfgSearch').addEventListener('input', (ev) => {
+  applySearch(ev.target.value);
+  syncQuick(ev.target.value);
+});
+
+// 常用筛选：点「群聊 / 刷屏 / 主动分享…」等于在搜索框里输入对应字段前缀
+function syncQuick(q) {
+  const v = String(q || '').trim().toLowerCase();
+  document.querySelectorAll('#cfgQuick button').forEach((b) => {
+    b.classList.toggle('on', (b.dataset.q || '') === v);
+  });
+}
+document.querySelectorAll('#cfgQuick button').forEach((b) => {
+  b.addEventListener('click', () => {
+    $('cfgSearch').value = b.dataset.q || '';
+    applySearch($('cfgSearch').value);
+    syncQuick(b.dataset.q || '');
+    const first = [...document.querySelectorAll('#cfgForm .sec')].find((s) => !s.hidden);
+    if (first && first.scrollIntoView) first.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+});
+window.addEventListener('beforeunload', (e) => {
+  try {
+    if (refreshDirty().length) { e.preventDefault(); e.returnValue = ''; }
+  } catch { /* ignore */ }
+});
+
+(async () => {
+  try {
+    const s = await (await fetch('/api/settings')).json();
+    PROVIDERS = s.providers || {};
+  } catch { PROVIDERS = {}; }
+  await loadConfig();
+  loadState();
+  loadSessions();
+  let tab = 'overview';
+  // 地址栏 #config / #prompt / #sessions 可以直接打开对应标签页（方便收藏和从别的页面跳过来）
+  const hash = String(location.hash || '').replace('#', '');
+  try { tab = hash || localStorage.getItem('whale.debug.tab') || 'overview'; } catch { tab = hash || 'overview'; }
+  if (!document.getElementById('tab-' + tab)) tab = 'overview';
+  showTab(tab);
+})();
+</script>
+<script src="/assets/nav-avatar.js"></script>
+</body>
+</html>

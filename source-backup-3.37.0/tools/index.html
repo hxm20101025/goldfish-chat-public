@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批量导入表情包 · 信任/好感/对象/状态 命名</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14161b; color: #e8eaf0; font: 14px/1.6 "Microsoft YaHei", "PingFang SC", sans-serif; }
+  header { padding: 16px 22px; border-bottom: 1px solid #2a2e38; background: #1b1e25; }
+  h1 { margin: 0; font-size: 19px; font-weight: 600; }
+  .sub { color: #9096a5; font-size: 12px; margin-top: 3px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 18px 22px 60px; }
+  .grid { display: grid; grid-template-columns: 1fr 380px; gap: 16px; }
+  .card { background: #1b1e25; border: 1px solid #2a2e38; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #cfd4e0; }
+  .muted { color: #8b91a1; font-size: 12px; }
+  .drop { border: 2px dashed #3a4150; border-radius: 8px; padding: 22px; text-align: center; color: #a9b0c0; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.over { border-color: #6d8bff; background: #20263a; color: #dbe4ff; }
+  input[type=file] { display: none; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #a9b0c0; }
+  input[type=text], input[type=number] { background: #11131a; border: 1px solid #343a48; border-radius: 6px; color: #eef0f6; padding: 7px 9px; outline: none; font: inherit; }
+  input[type=text]:focus, input[type=number]:focus { border-color: #6d8bff; }
+  input.w60 { width: 70px; } input.w220 { width: 220px; } input.w100 { width: 110px; }
+  button { background: #3557c9; color: #fff; border: 0; border-radius: 6px; padding: 8px 15px; cursor: pointer; font: inherit; }
+  button:hover { background: #4168e0; }
+  button:disabled { background: #3a3f4c; color: #888e9c; cursor: not-allowed; }
+  button.ghost { background: #272c37; border: 1px solid #3a4150; }
+  button.ghost:hover { background: #303746; }
+  button.go { background: #2f9e6f; font-weight: 600; }
+  button.go:hover { background: #36b67f; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; max-height: 96px; overflow-y: auto; }
+  .chip { background: #262b36; border: 1px solid #363d4b; color: #c3cad8; border-radius: 20px; padding: 2px 9px; font-size: 12px; cursor: pointer; user-select: none; }
+  .chip:hover { border-color: #6d8bff; color: #fff; }
+  .chip.on { background: #3557c9; border-color: #4168e0; color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #2a2e38; }
+  th { color: #9096a5; font-weight: 500; position: sticky; top: 0; background: #1b1e25; }
+  td.name { color: #cdd6f4; word-break: break-all; }
+  td.tag { color: #f0b67f; }
+  .tblwrap { max-height: 340px; overflow: auto; border: 1px solid #2a2e38; border-radius: 6px; }
+  #filelist { max-height: 150px; overflow: auto; }
+  #filelist div { padding: 3px 6px; border-bottom: 1px solid #232733; display: flex; justify-content: space-between; gap: 8px; }
+  #filelist span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .status { margin-top: 10px; font-size: 12px; color: #9096a5; min-height: 20px; }
+  .status.ok { color: #6fd6a2; } .status.err { color: #ff8f8f; }
+  .formula { background: #11131a; border: 1px dashed #39404e; border-radius: 6px; padding: 8px 10px; color: #a9b0c0; font-size: 12px; margin-bottom: 12px; word-break: break-all; }
+  code { color: #f0b67f; }
+  .airows input { width: 100%; min-width: 0; background: #11131a; border: 1px solid #343a48; border-radius: 4px; color: #eef0f6; padding: 4px 5px; font: 12px "Microsoft YaHei", sans-serif; }
+  .airows input.n { width: 52px; }
+  .aidim { color: #8b91a1; font-size: 11px; }
+  .aidesc { color: #b9c0cf; font-size: 11px; word-break: break-all; }
+  .aifail { color: #ff8f8f; font-size: 11px; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>批量导入表情包 · 信任/好感/对象/状态 命名</h1>
+  <div class="sub">选一批图片 → 填关系规格与标签 → 预览 → 导入。导入后模型写 <code>[[表情:标签]]</code> 就能点到，同名多张系统随机挑、连着发不重样。</div>
+</header>
+<div class="wrap">
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>① 选择图片（可多选，wx 导出的 jpg/gif/png/webp 都行）</h2>
+        <div class="drop" id="drop">把图片拖到这里，或<b>点这里批量选择</b><br><span class="muted">单张上限 8MB</span></div>
+        <input type="file" id="files" multiple accept=".png,.gif,.jpg,.jpeg,.webp,.apng">
+        <div id="filelist" class="muted" style="margin-top:10px">还没选图片。</div>
+        <div class="bar">
+          <button class="ghost" id="clear">清空列表</button>
+          <span class="muted" id="cnt">0 张</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>② 命名规格（这一批统一用）</h2>
+        <div class="formula" id="formula">信任0_好感0_对象朋友_状态闲聊_原名_01.jpg</div>
+        <div class="row">
+          <label class="f">信任 X（最低门槛 -100~100）<input type="number" id="trust" class="w100" value="0" min="-100" max="100"></label>
+          <label class="f">好感 Y（负值=不满/敌意）<input type="number" id="aff" class="w100" value="0" min="-100" max="100"></label>
+          <label class="f">原名前缀（自动补 _01）<input type="text" id="prefix" class="w220" value="表情"></label>
+        </div>
+        <div class="row">
+          <label class="f" style="width:100%">对象（适合发给谁，逗号分隔；点词可加入）
+            <input type="text" id="objects" value="朋友">
+            <span class="muted">常用：</span>
+          </label>
+        </div>
+        <div class="chips" id="objchips"></div>
+        <div class="row" style="margin-top:10px">
+          <label class="f" style="width:100%">状态（适合什么情境，逗号分隔；点词可加入）
+            <input type="text" id="states" value="闲聊">
+          </label>
+        </div>
+        <div class="chips" id="statechips"></div>
+      </div>
+
+      <div class="card" id="aipanel">
+        <h2>③ 自动识别图片内容（AI 看图，给每张图生成规格建议）</h2>
+        <div class="bar">
+          <button class="ghost" id="airecognize">🤖 AI 识别所选图片</button>
+          <span class="muted" id="aivision">检测中…</span>
+        </div>
+        <div class="muted" style="margin-top:6px">
+          模型逐张看图，给出情绪/标签/好感/对象/状态建议。GIF 只识别第一帧。识别后可在下表逐格修改，再点「生成预览」。
+        </div>
+        <div class="tblwrap" style="margin-top:10px">
+          <table><thead><tr>
+            <th style="width:18%">原图 / 画面</th><th style="width:11%">核心词</th><th style="width:8%">信任</th>
+            <th style="width:8%">好感</th><th style="width:18%">对象</th><th style="width:18%">状态</th><th style="width:19%">标签</th>
+          </tr></thead><tbody id="airows"><tr><td colspan="7" class="muted">选好图片后点「AI 识别」。</td></tr></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="bar">
+          <button id="preview">④ 生成预览</button>
+          <button class="go" id="import" disabled>⑤ 导入素材库</button>
+          <span class="muted" id="dir"></span>
+        </div>
+        <div class="status" id="status">就绪。</div>
+      </div>
+
+      <div class="card">
+        <h2>预览（确认无误再导入）</h2>
+        <div class="tblwrap">
+          <table><thead><tr><th style="width:26%">原文件</th><th>新文件名</th><th style="width:16%">标签</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="3" class="muted">点「生成预览」看会变成什么名字。</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>[[表情:标签]] 用的标签</h2>
+        <input type="text" id="tags" value="开心" style="width:100%">
+        <div class="muted" style="margin-top:6px">逗号分隔，最多 8 个。模型点名用的就是这些词。</div>
+        <label class="f" style="margin-top:10px">过滤已有标签<input type="text" id="tagfilter"></label>
+        <div class="chips" id="tagchips" style="max-height:420px"></div>
+      </div>
+      <div class="card muted">
+        命名规则跟素材库自带说明完全一致：<br>
+        <code>信任X_好感Y_对象…_状态…_原名</code><br><br>
+        · 信任 = 发这张图要求的最低信任度<br>
+        · 好感 = 图传递的好感，负值=不满<br>
+        · 对象 = 适合发给谁（多个）<br>
+        · 状态 = 适合什么情境（多个）<br>
+        · 原名 = 前缀 + 两位序号，重名自动往后排<br><br>
+        导入会写入 <code>data/stickers/tags.json</code>；<br>重启鲸鲸后生效。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let selected = [];       // [{name, size, file}]
+let previewPlan = null;
+let vocab = { objects: [], states: [], tags: [] };
+let aiMode = false;      // 是否走「逐张规格」导入（AI 识别后）
+let aiResults = [];      // AI 识别结果，可编辑
+
+function setStatus(msg, kind) {
+  const el = $('status');
+  el.textContent = msg;
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
+
+function renderFiles() {
+  const box = $('filelist');
+  box.innerHTML = '';
+  if (!selected.length) { box.textContent = '还没选图片。'; $('cnt').textContent = '0 张'; return; }
+  for (const it of selected) {
+    const row = document.createElement('div');
+    const a = document.createElement('span'); a.textContent = it.name; a.title = it.name;
+    const b = document.createElement('span'); b.textContent = fmtSize(it.size);
+    row.append(a, b); box.appendChild(row);
+  }
+  $('cnt').textContent = selected.length + ' 张';
+}
+function addFiles(list) {
+  for (const f of list) {
+    if (selected.some((x) => x.name === f.name && x.size === f.size)) continue;
+    selected.push({ name: f.name, size: f.size, file: f });
+  }
+  renderFiles();
+  if (selected.length) {
+    const stem = selected[0].name.replace(/\.[^.]+$/, '').replace(/[_\-\s]+\d+$/, '');
+    $('prefix').value = stem.slice(0, 60) || '表情';
+  }
+  previewPlan = null; aiMode = false; aiResults = []; $('import').disabled = true;
+  $('airows').innerHTML = '<tr><td colspan="7" class="muted">选好图片后点「AI 识别」。</td></tr>';
+  setStatus('已选 ' + selected.length + ' 张。可点「AI 识别」自动生成规格，或手动填上面的规格。');
+}
+$('drop').onclick = () => $('files').click();
+$('drop').ondragover = (e) => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = (e) => { e.preventDefault(); $('drop').classList.remove('over'); addFiles(e.dataTransfer.files); };
+$('files').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+$('clear').onclick = () => {
+  selected = []; previewPlan = null; aiMode = false; aiResults = []; $('import').disabled = true;
+  renderFiles();
+  $('airows').innerHTML = '<tr><td colspan="7" class="muted">选好图片后点「AI 识别」。</td></tr>';
+  setStatus('已清空。');
+};
+
+function splitTags(s) { return s.split(/[,，、]/).map((x) => x.trim()).filter(Boolean); }
+function toggleInput(inputId, word) {
+  const inp = $(inputId);
+  const list = splitTags(inp.value);
+  const i = list.indexOf(word);
+  if (i >= 0) list.splice(i, 1); else list.push(word);
+  inp.value = list.join(',');
+  syncChips();
+  updateFormula();
+}
+function makeChips(container, words, inputId, filterId) {
+  const box = $(container);
+  box.innerHTML = '';
+  const kw = filterId ? $(filterId).value.trim().toLowerCase() : '';
+  const current = new Set(splitTags($(inputId).value));
+  for (const w of words) {
+    if (kw && !w.toLowerCase().includes(kw)) continue;
+    const el = document.createElement('span');
+    el.className = 'chip' + (current.has(w) ? ' on' : '');
+    el.textContent = w;
+    el.onclick = () => toggleInput(inputId, w);
+    box.appendChild(el);
+  }
+}
+function syncChips() {
+  makeChips('objchips', vocab.objects, 'objects');
+  makeChips('statechips', vocab.states, 'states');
+  makeChips('tagchips', vocab.tags, 'tags', 'tagfilter');
+}
+function updateFormula() {
+  const objs = splitTags($('objects').value).slice(0, 12).join(',') || '朋友';
+  const sts = splitTags($('states').value).slice(0, 16).join(',') || '闲聊';
+  const ext = selected[0] ? (selected[0].name.match(/\.[^.]+$/) || ['.jpg'])[0] : '.jpg';
+  $('formula').textContent = `信任${$('trust').value}_好感${$('aff').value}_对象${objs}_状态${sts}_${$('prefix').value || '表情'}_01${ext}`;
+}
+['trust', 'aff', 'objects', 'states', 'prefix'].forEach((id) => $(id).addEventListener('input', updateFormula));
+$('tagfilter').addEventListener('input', () => makeChips('tagchips', vocab.tags, 'tags', 'tagfilter'));
+['objects', 'states', 'tags'].forEach((id) => $(id).addEventListener('input', syncChips));
+
+function opts() {
+  return { trust: $('trust').value, affinity: $('aff').value, objects: $('objects').value,
+    states: $('states').value, prefix: $('prefix').value, tags: $('tags').value };
+}
+
+/** 把 AI 结果渲染成可编辑表格；用户改了直接写回 aiResults */
+function renderAiRows() {
+  const body = $('airows');
+  body.innerHTML = '';
+  if (!aiResults.length) {
+    body.innerHTML = '<tr><td colspan="7" class="muted">没有识别结果。</td></tr>';
+    return;
+  }
+  aiResults.forEach((r) => {
+    const tr = document.createElement('tr');
+    tr.className = 'airows';
+    const td0 = document.createElement('td');
+    const nm = document.createElement('div'); nm.className = 'aidesc'; nm.textContent = r.name; nm.title = r.name;
+    const ds = document.createElement('div');
+    ds.className = r.ok ? 'aidim' : 'aifail';
+    ds.textContent = r.ok ? (r.desc || '（无描述）') : ('识别失败：' + (r.error || ''));
+    td0.append(nm, ds);
+    const mk = (key, cls) => {
+      const td = document.createElement('td');
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = cls || '';
+      inp.value = r[key] == null ? '' : r[key];
+      if (!r.ok) inp.disabled = true;
+      inp.onchange = () => { r[key] = inp.value; };
+      td.appendChild(inp);
+      return td;
+    };
+    tr.append(td0, mk('emotion'), mk('trust', 'n'), mk('affinity', 'n'),
+              mk('objects'), mk('states'), mk('tags'));
+    body.appendChild(tr);
+  });
+}
+
+$('airecognize').onclick = async () => {
+  if (!selected.length) { setStatus('先选图片。', 'err'); return; }
+  const btn = $('airecognize');
+  btn.disabled = true;
+  try {
+    const files = [];
+    for (const it of selected) {
+      setStatus('读取图片 ' + (files.length + 1) + '/' + selected.length + '…');
+      files.push({ name: it.name, data: await readAsDataURL(it.file) });
+    }
+    setStatus('AI 正在看图识别中（' + files.length + ' 张，GIF 只看第一帧，约每张几秒）…');
+    const res = await fetch('/api/recognize', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files }),
+    });
+    const data = await res.json();
+    if (!data.ok && !Array.isArray(data.results)) throw new Error(data.error || '识别失败');
+    aiResults = (data.results || []).map((r) => {
+      const src = selected.find((x) => x.name === r.name) || {};
+      return Object.assign({ size: src.size, file: src.file }, r);
+    });
+    renderAiRows();
+    aiMode = aiResults.some((r) => r.ok);
+    $('import').disabled = true;
+    const okn = aiResults.filter((r) => r.ok).length;
+    const failn = aiResults.length - okn;
+    setStatus(`识别完成：成功 ${okn} 张${failn ? '，失败 ' + failn + ' 张' : ''}。核对上表后点「生成预览」。`, failn ? 'err' : 'ok');
+  } catch (err) {
+    setStatus('AI 识别失败：' + err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('preview').onclick = async () => {
+  if (!selected.length) { setStatus('先选图片。', 'err'); return; }
+  setStatus('正在生成预览…');
+  try {
+    let res;
+    if (aiMode) {
+      const items = aiResults.filter((r) => r.ok).map((r) => ({
+        name: r.name, trust: r.trust, affinity: r.affinity, objects: r.objects,
+        states: r.states, core: r.emotion, tags: r.tags,
+      }));
+      res = await fetch('/api/preview-items', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }) });
+    } else {
+      res = await fetch('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...opts(), names: selected.map((x) => x.name) }) });
+    }
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '预览失败');
+    previewPlan = data.plan;
+    const body = $('rows'); body.innerHTML = '';
+    for (const it of data.plan) {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td'); td1.className = 'name'; td1.textContent = it.src;
+      const td2 = document.createElement('td'); td2.className = 'name'; td2.textContent = it.dest;
+      const td3 = document.createElement('td'); td3.className = 'tag'; td3.textContent = it.tags.join(',');
+      tr.append(td1, td2, td3); body.appendChild(tr);
+    }
+    $('import').disabled = !data.plan.length;
+    let msg = `预览 ${data.plan.length} 张。`;
+    if (data.skipped.length) msg += ` 跳过 ${data.skipped.length} 张：${data.skipped[0].error}`;
+    setStatus(msg, data.skipped.length ? 'err' : 'ok');
+  } catch (err) { setStatus('预览失败：' + err.message, 'err'); }
+};
+
+function readAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+$('import').onclick = async () => {
+  if (!previewPlan || !previewPlan.length) { setStatus('先点「生成预览」。', 'err'); return; }
+  if (!confirm(`把 ${previewPlan.length} 张图片导入素材库并写入 tags.json？\n原图保留（复制）。`)) return;
+  const btn = $('import'); btn.disabled = true;
+  setStatus('正在读取图片…');
+  try {
+    const files = [];
+    for (const it of selected) {
+      const found = previewPlan.find((p) => p.src === it.name);
+      if (!found) continue;
+      setStatus(`正在读取 ${files.length + 1}/${previewPlan.length}：${it.name}`);
+      files.push({ name: it.name, data: await readAsDataURL(it.file) });
+    }
+    setStatus('正在写入素材库…');
+    let res;
+    if (aiMode) {
+      const withSpec = files.map((f) => {
+        const r = aiResults.find((x) => x.name === f.name) || {};
+        return Object.assign({}, f, {
+          trust: r.trust, affinity: r.affinity, objects: r.objects,
+          states: r.states, core: r.emotion, tags: r.tags,
+        });
+      });
+      res = await fetch('/api/import-items', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: withSpec }) });
+    } else {
+      res = await fetch('/api/import', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...opts(), files }) });
+    }
+    const data = await res.json();
+    if (!data.ok && !data.done.length) throw new Error(data.error || '导入失败');
+    let msg = `完成：成功 ${data.done.length} 张，失败 ${data.failed.length} 张。重启鲸鲸后 [[表情:标签]] 生效。`;
+    if (data.failed.length) msg += ' 首个失败：' + data.failed[0].name + ' — ' + data.failed[0].error;
+    setStatus(msg, data.failed.length ? 'err' : 'ok');
+    if (data.done.length) { selected = []; previewPlan = null; renderFiles(); $('rows').innerHTML = '<tr><td colspan="3" class="muted">已导入，可以继续选下一批。</td></tr>'; }
+  } catch (err) { setStatus('导入失败：' + err.message, 'err'); }
+  finally { btn.disabled = false; }
+};
+
+(async () => {
+  try {
+    const res = await fetch('/api/meta');
+    const data = await res.json();
+    if (!data.ok) throw new Error('接口未就绪');
+    vocab = data;
+    $('dir').textContent = '素材目录：' + data.dir;
+    const v = data.vision || {};
+    $('aivision').textContent = v.configured
+      ? `✅ 看图已就绪（${v.model || '视觉模型'}，Key ${v.masked || ''}）`
+      : `⚠️ 看图未配置：${v.reason || v.hint || '请在网页设置里填看图 Key'}`;
+    $('airecognize').disabled = !v.configured;
+    syncChips();
+    updateFormula();
+    setStatus(v.configured
+      ? '就绪：拖入图片 → 点「AI 识别」自动生成规格（或手动填）→ 生成预览 → 导入。'
+      : '就绪：看图未配置，可手动填规格后导入。');
+  } catch (err) {
+    // 静态预览（文件直接打开 / 预览面板）没有后端接口，给出明确指引
+    document.querySelector('.wrap').innerHTML =
+      '<div class="card" style="max-width:760px;margin:40px auto">' +
+      '<h2>这个页面需要通过启动器打开</h2>' +
+      '<p>你现在看到的是静态预览，没有后端服务，所以无法选图/导入。</p>' +
+      '<p>正确用法：到项目根目录 <code>D:\\whale-girl-3.2.1-full</code>，' +
+      '双击 <code>批量导入表情（网页版）.bat</code>，它会自动打开浏览器并启用本页。</p>' +
+      '<p class="muted">如果双击后黑窗口一闪而过，说明没找到 node，请把窗口里的报错发我。</p>' +
+      '</div>';
+  }
+})();
+</script>
+</body>
+</html>

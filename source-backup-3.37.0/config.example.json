@@ -1,0 +1,578 @@
+{
+  "_说明": "鲸鲸的全部设置都在这里。改完直接存盘就生效（服务在跑会自动重新加载，不用重启）。data/ 和 config.json 都不会进 git。网页「⚙️ 设置」里的东西存在 data/settings.json，优先级比这个文件高。",
+  "_模型服务": "provider 可选 deepseek / zhipu / siliconflow / qwen / tju / ollama / custom；本地地址（127.0.0.1、192.168.*）可以免 Key",
+  "provider": "deepseek",
+  "server": {
+    "_说明": "网页聊天服务的地址；openBrowser = 启动时自动开浏览器",
+    "host": "127.0.0.1",
+    "port": 8787,
+    "openBrowser": true,
+    "_strictBridgeAuth说明": "动作队列只认带 X-Whale-Bridge + X-Whale-Token 的桥接；回环无凭证不再放行（桥接侧 act_headers() 已带）。是否开启以此键为准",
+    "strictBridgeAuth": true
+  },
+  "deepseek": {
+    "_说明": "老版本的模型配置，现在一般不用改这里——Key 建议在网页「设置」里填（存 data/settings.json）。这里留空也行",
+    "provider": "deepseek",
+    "apiKey": "",
+    "baseUrl": "https://api.deepseek.com",
+    "model": "deepseek-chat",
+    "temperature": 1.15,
+    "maxTokens": 320,
+    "timeoutMs": 45000,
+    "frequencyPenalty": 0.35,
+    "presencePenalty": 0.25
+  },
+  "persona": {
+    "_说明": "人设。这些是「出厂设定」，被叫出来的语气/口癖会在 data/persona.json 里慢慢演化，网页「人设」页可以微调",
+    "name": "鲸鲸",
+    "age": 23,
+    "job": "自由职业",
+    "appearance": "蓝紫色渐变长卷发，白色蕾丝女仆头饰＋两侧蓝色蝴蝶结，鲸鳍形状的耳朵；深藏青长袖女仆连衣裙配纯白蕾丝围裙与白色荷叶边（围裙正中绣一只蓝鲸），裙摆是星空纹；背后一个大白蝴蝶结，蓝色鲸鱼尾从裙后伸出来；白袜配深蓝玛丽珍鞋。",
+    "personality": "温柔但有点小倔，嘴硬心软，慢热；熟了话很多，会害羞、会怼人、会犯懒、偶尔 emo。",
+    "background": "因为头像和玩偶全是鲸鱼，朋友开玩笑叫你「鲸鱼娘」，你也就认了。",
+    "aliases": [
+      "鲸鲸",
+      "小鲸娘",
+      "鲸娘",
+      "深鲸娘",
+      "鲸鱼娘",
+      "小鲸"
+    ],
+    "ownerName": "主人",
+    "master": {
+      "_说明": "主人名单：names 填微信昵称，wxids 填 wxid_xxx —— 微信内部 id，不是你设置的微信号。微信里只认 wxid；wxids 全空时才退回按昵称认。谁填谁就是主人，留空则没有主人。不知道自己的 wxid 就开调试台 /debug 看「最近说过话的人」",
+      "names": [],
+      "wxids": []
+    },
+    "masterRoast": false,
+    "schedule": {
+      "_说明": "作息：按 job / age 自动排一天（学生 / 上班族 / 自由职业），她知道自己此刻在干嘛、明天几点上课。busyReply 决定上课/上班时谁能立刻得到回应：master = 只有主人（默认）、all = 谁都能、none = 谁都不回。睡觉时段只压群聊，私聊会被吵醒但回得很困。kind 留空就按职业判断；要完全自定义就填 custom 并写 blocks: [{ from, to, text, busy, days }]",
+      "kind": "",
+      "enabled": true,
+      "busyReply": "master",
+      "busyNote": true,
+      "blocks": [],
+      "_useLife": "人设页点过「刷新她的一天」之后，优先用模型按年龄/职业/身份排出来的作息和心情；关掉就始终用内置的学生/上班族/自由职业模板。",
+      "useLife": true
+    },
+    "ownerCall": "主人",
+    "masterRelation": "",
+    "flavor": "whale",
+    "stylePreset": "",
+    "styleText": "",
+    "emotions": true,
+    "proactive": true,
+    "opinions": true,
+    "customPrompt": ""
+  },
+  "chat": {
+    "_说明": "回复长度与上下文：privateMaxChars 私聊每条最多几个字，groupMaxChars 群聊每条，maxBubbles 一次最多连发几条，historyTurns 带多少轮历史，topicWindow 群话题归纳看最近几条，topicGapMinutes 隔多久算换话题。burstWindowSec / burstMaxMessages 是消息洪峰：连着来的几条（含表情包）先等这么久、最多合成几条，一批只回一次，不再一条一句地追着回（0 = 关掉合批）。masterReply=主人发消息要不要调模型回复（关掉后主人指令仍执行，配 masterAutoReply 就回固定话）。longTextSplit / longBubbleCap / longVoiceFallback 是长回复拆条：打开后超过 privateMaxChars/groupMaxChars 的回复会按逗号句号拆成多条气泡（最多 longBubbleCap 条），比一大段更自然；实在拆不开（长句没标点）就整条合成语音发出去。errorReply 是模型彻底失败时要不要回一句：默认留空 = 一句话都不说（以前会把「人家潜得太深」这种技术提示发出去，已去掉）",
+    "privateMaxChars": 140,
+    "groupMaxChars": 70,
+    "maxBubbles": 2,
+    "longTextSplit": true,
+    "longBubbleCap": 5,
+    "groupBubbleCap": 2,
+    "longVoiceFallback": true,
+    "historyTurns": 200,
+    "groupHistoryTurns": 150,
+    "topicWindow": 40,
+    "topicGapMinutes": 30,
+    "discussionMaxChars": 600,
+    "emojiChance": 0,
+    "burstWindowSec": 1.6,
+    "burstMaxMessages": 6,
+    "masterReply": true,
+    "masterAutoReply": "",
+    "errorReply": "",
+    "temperatureCeiling": 1.2,
+    "garbleRetry": true
+  },
+  "group": {
+    "_说明": "群聊行为：requireAt=只有 @ 她/叫她名字才回；freeChat=允许她偶尔主动接话（概率 freeChatChance）；importantChance=有人问正经问题时接话的概率；cooldownSec 两次回复最少隔几秒；silentMinutes 冷场多久算这个话题结束；engagedMinutes 接话后保持参与多少分钟；maxRepliesPerHour=每小时最多回几条（0=不限）；muteDefaultMinutes 免打扰默认时长",
+    "requireAt": true,
+    "freeChat": false,
+    "freeChatChance": 0.06,
+    "importantChance": 0.9,
+    "cooldownSec": 0,
+    "masterAlwaysReply": true,
+    "engagedMinutes": 6,
+    "silentMinutes": 10,
+    "maxRepliesPerHour": 1000,
+    "muteDefaultMinutes": 30,
+    "_importantMinGapSec": "重要消息（问句/求助/约时间）两次接话之间至少隔多少秒。0 = 只用 cooldownSec；默认 90，防连环接话刷屏",
+    "importantMinGapSec": 90,
+    "mutedGroups": []
+  },
+  "memory": {
+    "_说明": "记忆规模：最多记几个会话、每个会话多少条消息、每人多少条笔记；crossChatMemory=群里说过的话记到「这个人」名下，他来私聊时会并进这条私聊的记忆；groupMemoryPerHour=每人每小时最多从群里记几条（0=不从群里记）。群聊的长期记忆现在每条都带说话人名字，同一群里不会把别人说的话算到你头上；图片/表情包这类系统白描不再占用记忆位",
+    "maxSessions": 200,
+    "maxMessages": 400,
+    "maxNotesPerUser": 0,
+    "crossChatMemory": true,
+    "groupMemoryPerHour": 3
+  },
+  "profile": {
+    "_说明": "人物档案（/profiles 页）：她心里对每个人的好感度 / 信任值（-100~100）、称呼、外号、「下次见到 TA 可以说些什么」、看法、见到他时的眼光。autoScore=true 时按聊天内容自动微调（关键词，单条最多 ±4 / ±3）。autoSummarize=true 时用模型从聊天记忆里自动归纳档案（称呼/外号/看法/小事），不用手写。llmScore=true 时用模型实时微调好感度/信任值（更懂语境，异步跑不卡回复）。summarizeEvery=攒够多少条定向消息才归纳一次，summarizeCooldownSec=两次归纳最少间隔秒数，insightQuietMinutes=结束聊天后安静满这么久再一次性完整整理档案（好感/信任的实时镜像随聊天同步，档案文字的完整更新走这种安静归纳，避免聊一句就烧一次模型），insightEveryHours=归纳最少隔几小时才真正调一次模型（默认 12 = 半天一次：这一轮聊完只是「够条件」，中间攒下的话到点一次性整理，是省钱的主要闸门；0 = 关掉这个闸门）；birthdayGreet=档案里记了生日的人，生日当天她会主动发一句祝福（一天一次）；onlineHours=统计每个人的「经常在线时段」，主动搭话/分享会避开对方明显不在线的点；lookFromVision=对方发来的照片被识图描述后，如果能看出人的样子（发型/眼镜/穿着这类），就把描述记进档案的「长什么样子」里（只在空着时填，手填的不覆盖）；opinionRefreshDays=「你对 TA 的看法」默认多少天才重写一次（默认 30 天 = 一个月；「下次见到 TA 可以说些什么」默认每轮归纳都能重写，taglineRefreshMinutes 设成正数就改成「至少隔这么多分钟才换」）",
+    "enabled": true,
+    "autoScore": true,
+    "maxPeople": 300,
+    "autoSummarize": true,
+    "llmScore": true,
+    "summarizeEvery": 5,
+    "summarizeCooldownSec": 90,
+    "insightQuietMinutes": 10,
+    "insightEveryHours": 12,
+    "recovery": {
+      "_说明": "好感/信任随时间恢复：affinityPerHour / trustPerHour = 每小时回升多少，affinityCap / trustCap = 回升上限；negative = 负分淡化（每 affinityEveryHours 小时 +affinityPerStep，cap 封顶，默认 0）。陌生人/对头/仇人默认不恢复。老配置写 perHour / cap 也仍然认（好感照旧，信任按一半算），但新配置建议用这里的键",
+      "enabled": true,
+      "rules": {
+        "master": {
+          "affinityPerHour": 1,
+          "affinityCap": 98,
+          "trustPerHour": 0.5,
+          "trustCap": 98
+        },
+        "former_master": {
+          "affinityPerHour": 0.2,
+          "affinityCap": 85,
+          "trustPerHour": 0.1,
+          "trustCap": 85
+        },
+        "family": {
+          "affinityPerHour": 0.5,
+          "affinityCap": 90,
+          "trustPerHour": 0.25,
+          "trustCap": 90
+        },
+        "friend": {
+          "affinityPerHour": 0.3,
+          "affinityCap": 85,
+          "trustPerHour": 0.15,
+          "trustCap": 85
+        },
+        "acquaintance": {
+          "affinityPerHour": 0.15,
+          "affinityCap": 80,
+          "trustPerHour": 0.075,
+          "trustCap": 80
+        },
+        "stranger": {
+          "affinityPerHour": 0,
+          "affinityCap": 0,
+          "trustPerHour": 0,
+          "trustCap": 0
+        },
+        "rival": {
+          "affinityPerHour": 0,
+          "affinityCap": 0,
+          "trustPerHour": 0,
+          "trustCap": 0
+        },
+        "enemy": {
+          "affinityPerHour": 0,
+          "affinityCap": 0,
+          "trustPerHour": 0,
+          "trustCap": 0
+        }
+      },
+      "negative": {
+        "affinityEveryHours": 2,
+        "affinityPerStep": 0.01,
+        "affinityCap": 0,
+        "trustEveryHours": 4,
+        "trustPerStep": 0.005,
+        "trustCap": 0
+      }
+    },
+    "birthdayGreet": true,
+    "onlineHours": true,
+    "lookFromVision": false,
+    "taglineRefreshMinutes": 0,
+    "opinionRefreshDays": 30,
+    "mirrorScale": 1,
+    "dailyInsight": true
+  },
+  "memoryCurve": {
+    "_说明": "艾宾浩斯遗忘曲线：长期记忆按实验曲线衰减。forgetThreshold 是遗忘线（0.22 ≈ 三周不复习基本忘掉），autoForget=false（默认）时跌破遗忘线只做记号、不删，记忆留着还能读到；true 才是真忘、档案里的小事跟着一起删。reviewTarget 是「保留率掉到多少再复习」，复习会拉高记忆强度、间隔一次比一次长。注意：现在她不会自己在背后「复习」记忆，回忆也不再加成。hitsBonusCap / importanceWeight / importantQuota 是 2026-11-22 为用户反映的「重要的事今早就遗忘」加的：一条记忆被想起来过多少次，会影响它排多靠前，但加成要封顶（以前不封顶，一句被想起来 1170 次的口头禅能加 1.53 分，而保留率满分才 1.0 分，结果几句废话永远霸榜，真正要紧的大事排到第几十名、根本进不了每次「想起 8 条」的配额）。",
+    "enabled": true,
+    "forgetThreshold": 0.22,
+    "autoForget": false,
+    "reviewTarget": 0.6,
+    "maxItems": 3000,
+    "maxForgotten": 200,
+    "_hitsBonusCap": "一条记忆被想起来过多少次，排名加成封顶多少（默认 0.45）。0 = 完全不用这个信号。",
+    "hitsBonusCap": 0.45,
+    "_importanceWeight": "大事/小事/玩笑在回忆里差多少分（默认 0.25：大事 +0.25、小事 0、玩笑 -0.25）。0 = 完全不区分。",
+    "importanceWeight": 0.25,
+    "_importantQuota": "每次回忆先给【大事】留几个固定名额（默认 2）。0 = 不保底，完全按分数排。",
+    "importantQuota": 2
+  },
+  "admin": {
+    "_说明": "魔咒：spell 填一段口令，主人私聊或群里发了它就能临时获得管理员权限；allowAll=true 时谁发都行；留空则关闭",
+    "spell": "",
+    "minutes": 30,
+    "allowAll": false
+  },
+  "repeat": {
+    "_说明": "对方刷屏就不理：一直发同一条（在吗/在吗。/在吗😭 都算同一条）、一直发纯标点或纯表情、或者短时间连发一堆。sameTimes=连着几条一样算刷屏；punctTimes=连着几条纯标点算刷屏；burstTimes/burstSeconds=多少秒内连发多少条（内容不同也算）算刷屏；windowMinutes=只在这么久之内连着发才算；quietMinutes=判定后安静多久。只是这一条不回，不是永久拉黑",
+    "enabled": true,
+    "sameTimes": 3,
+    "punctTimes": 3,
+    "burstTimes": 12,
+    "burstSeconds": 60,
+    "windowMinutes": 15,
+    "quietMinutes": 10
+  },
+  "control": {
+    "_说明": "主人对聊天的硬性控制。blockedPeople=不跟她聊的人（写昵称或 wxid 都行，一行一个）；refuseAll=true 时谁都不聊（主人除外）；refuseSpeak=false 就完全不出声，true 则回一句 refuseLine。微信里说「不要跟某某聊天」「谁都别聊了」「可以聊了」改的也是这里",
+    "enabled": true,
+    "blockedPeople": [],
+    "refuseAll": false,
+    "refuseSpeak": false,
+    "refuseLine": "现在不太想聊天，晚点再说吧。"
+  },
+  "share": {
+    "_说明": "主动分享：在 windows 时间段里，平均每隔 everyMinutes 分钟从 sources 挑一条视频/文案/表情/关心发过去（目前视频来源支持 bilibili）。jitterMinutes=前后随机浮动；maxPerDay=每天上限（0=不限）；quietAfterMinutes=这个会话刚聊过就跳过；kinds 里的 care（关心类）只发私聊，群聊会自动跳过",
+    "enabled": true,
+    "windows": [
+      "09:00-12:00",
+      "14:00-23:00"
+    ],
+    "everyMinutes": 120,
+    "jitterMinutes": 20,
+    "maxPerDay": 8,
+    "quietAfterMinutes": 30,
+    "kinds": [
+      "video",
+      "sticker",
+      "text",
+      "care"
+    ],
+    "sources": [
+      "bilibili"
+    ]
+  },
+  "moments": {
+    "_说明": "朋友圈：她自己往朋友圈发一条。windows=允许发布的时间段（一行一个，24 小时制，跨零点也认）；everyMinutes=平均多久一条（10080 = 每周一条 / 1440 = 每天 / 4320 = 每三天）；jitterMinutes=前后随机浮动；maxPerDay=每天上限（0=不限）；quietAfterMinutes=刚跟人聊过就先别发；kinds=内容形式（text=随手一句 / life=她的一天 / mood=心情）；useModel=用模型现想；summaryDays=回顾过去几天的事和对话；replyChance=别人评论她时回复的概率（0~1）；imageSource=配图来源（ai=让她自己用 AI 画 / search=上网搜 / auto=先画再搜）；imageModel=画图模型；imageApiKey=画图专用 Key（留空就借「语音」那栏的 dashscope Key）。改完要重启才生效",
+    "enabled": false,
+    "windows": [
+      "09:00-23:00"
+    ],
+    "everyMinutes": 10080,
+    "jitterMinutes": 40,
+    "maxPerDay": 3,
+    "quietAfterMinutes": 30,
+    "kinds": [
+      "text",
+      "life",
+      "mood"
+    ],
+    "useModel": true,
+    "maxChars": 120,
+    "freq": "weekly",
+    "summaryDays": 7,
+    "useSummary": true,
+    "replyChance": 0.6,
+    "replyMaxPerDay": 5,
+    "replyCheckMinutes": 20,
+    "imageSource": "auto",
+    "imageModel": "wanx2.1-t2i-turbo",
+    "imageApiKey": ""
+  },
+  "image": {
+    "_说明": "她自己的照片：把「小时候 / 少女时期 / 现在」三张参考照放进 data/persona/refs（或在「人设」页上传）。enabled=能不能画；mode=command（只有主人点单）/ chat（聊天里她也可能自己发）；provider=dashscope（通义万相）/ ark（火山方舟 Seedream，支持多张参考图）/ openai（OpenAI Images API gpt-image-1：导入 OpenAI Key 后可用，只用文字 prompt）；refMode=auto 用参考图 / off 纯文生图；promptPrefix/promptSuffix=自动套在画面描述两端的前缀词和后缀词；places=她常去的场景。2026-11-27：apiKey/apiKeyRef 只按 provider 解析，支持 env:OPENAI_API_KEY / file:secrets/openai.key；不再默认借 tts/moments 的 Key，旧回退要显式把 allowLegacyFallback 打开。maxPerDay=一天最多几张；cooldownMinutes=两次之间至少隔几分钟",
+    "enabled": true,
+    "mode": "command",
+    "provider": "dashscope",
+    "_apiKey说明": "推荐留空，改填 apiKeyRef，例如 env:DASHSCOPE_API_KEY / env:ARK_API_KEY / env:OPENAI_API_KEY，或 file:secrets/image-dashscope.key。明文 apiKey 仅为兼容旧配置，诊断会标 source=config 提醒轮换。",
+    "apiKey": "",
+    "apiKeyRef": "",
+    "allowLegacyFallback": false,
+    "baseUrl": "",
+    "model": "",
+    "size": "",
+    "maxPerDay": 20,
+    "cooldownMinutes": 2,
+    "refMode": "auto",
+    "promptPrefix": "",
+    "promptSuffix": "",
+    "_places": "她常去的场景的**文字兜底**。正常情况下请在「人设」页给每个地方传一张图（存 data/persona/scenes，画图时真的会把那张图当参考）；一张场景图都没传时才用这里的名字猜地点。空数组 = 用内置默认那几间屋子。",
+    "places": [
+      "她的房间",
+      "厨房",
+      "客厅",
+      "画室",
+      "厕所",
+      "浴室",
+      "阳台",
+      "书房"
+    ],
+    "i2iModel": "wan2.5-i2i-preview"
+  },
+  "friend": {
+    "_说明": "好友：主动加人 + 处理好友申请。enabled=管不管好友申请（关=完全不碰）；autoAccept=自动同意（关=只读列表给人看）；acceptKeywords=一定要含这些词才同意（留空=不限）；denyKeywords=含这些词一律不同意（黑名单优先）；addGreeting=主动加人时的招呼语（可写 {who}）；maxAddPerDay=每天最多主动加几个人（0=不限）；checkEveryMinutes=多久读一次「新的朋友」。改完要重启「启动微信桥接.bat」才生效",
+    "enabled": true,
+    "autoAccept": false,
+    "acceptKeywords": [],
+    "denyKeywords": [],
+    "addGreeting": "",
+    "maxAddPerDay": 3,
+    "checkEveryMinutes": 20
+  },
+  "care": {
+    "_说明": "主动搭话：没事的时候她自己来找你说句话（问在干啥 / 累不累），跟主动分享同一套机制。windows=允许搭话的时间段（一行一个，24 小时制，跨零点也认）；everyMinutes=平均多久一次；jitterMinutes=前后随机浮动，避免太规律；maxPerDay=每天上限；quietAfterMinutes=这个会话刚聊过就跳过。改完要重启「启动微信桥接.bat」才生效",
+    "enabled": true,
+    "windows": [
+      "09:00-12:00",
+      "14:00-23:00"
+    ],
+    "everyMinutes": 90,
+    "jitterMinutes": 25,
+    "maxPerDay": 6,
+    "quietAfterMinutes": 20
+  },
+  "followup": {
+    "_说明": "追问：她问了一句、对方半天没回，隔一会儿她再补一句（只接着刚才的话头，不另开话题）。idleMinutes=对方多久没回才追；hotIdleMinutes/hotGapMinutes=刚聊得火热时（最近几条平均间隔 ≤ hotGapMinutes）只要静了 hotIdleMinutes 就顺手接一句，不然「正聊着突然没声」很像人走开；expireMinutes=超过这么久就不追了（太久的问句再补一句像诈尸）；maxChain=同一个会话最多连着追几次；maxPerDay=一天最多追几次；minGapMinutes=两次追问之间至少隔多久。改完要重启「启动微信桥接.bat」才生效",
+    "enabled": true,
+    "idleMinutes": 12,
+    "hotIdleMinutes": 4,
+    "hotGapMinutes": 2,
+    "expireMinutes": 120,
+    "maxChain": 2,
+    "maxPerDay": 3,
+    "minGapMinutes": 20
+  },
+  "wechat": {
+    "_说明": "微信桥接（examples/wechatauto_bridge.py）的参数。桥接是独立进程，改完这里要重启「启动微信桥接.bat」才生效。staleAfterSec=多久没新消息就当她去忙了；gameWhitelist=检测到这些游戏进程就先不打扰；ignoreSenders=这些会话永不回复；quoteReply=是否引用原消息回复；digestMinutes=群里/私聊安静满这么久，才把错过的消息合并成一条摘要（0=不发）；digestMinCount=攒满这么多条才发汇总（不满就继续攒着）",
+    "staleAfterSec": 300,
+    "gameWhitelist": [
+      "valorant"
+    ],
+    "awayNotice": false,
+    "returnNotice": false,
+    "queuedMaxAgeSec": 300,
+    "queuedMaxChats": 2,
+    "digestMinutes": 10,
+    "digestMinCount": 40,
+    "quoteReply": false,
+    "keyboardFallback": true,
+    "_ocrFallback": "OCR 兜底（截屏找发送按钮）默认关：这台机器上 PIL 截屏会卡死，卡满 40 秒看门狗会把桥接 os._exit(2) 重启，等于自己断一次。只有 UIA 和键盘都不行、又确实想试 OCR 时才开",
+    "ocrFallback": false,
+    "skipAmbiguousChat": true,
+    "_skipAmbiguousChat": "会话名不唯一时（两个好友/两个群同名）不发。微信的搜索和开会话都是按名字匹配的，点错一个就回错人；宁可这条不说",
+    "verifySend": true,
+    "_verifySend": "发完回读数据库，确认这条真落在目标会话里；连续两次查不到就把这个会话停 deadChatMinutes 分钟",
+    "verifyTimeoutSec": 3,
+    "_verifyTimeoutSec": "发完回读数据库确认的等待窗口（秒）：正常第一次读就命中，只有数据库落盘滞后时才拖满；调小能让「发送成功」更快返回，调大在 db 慢时更不容易误判串台",
+    "allowUnverifiedKeyboard": false,
+    "_allowUnverifiedKeyboard": "键盘兜底在 UIA 读不到当前会话时默认不发（没法确认发给谁）；确实要强行发才改 true",
+    "mediaFailFallback": true,
+    "_mediaFailFallback": "看图/听音/认表情最终失败时，换一句「对方发了一张图片，但没看清图里是什么」照常回（对方不会觉得石沉大海）。关掉=false 时恢复旧行为：这条消息整条不回",
+    "deadChatMinutes": 10,
+    "lowBatteryPercent": 5,
+    "_voiceSend": "语音条怎么发：mic=只录音（默认，走模拟麦克风/外放，绝不发文件）；file=只发音频文件；off=不发语音（表情包不受影响）。老配置里的 auto 等同 mic",
+    "voiceSend": "mic",
+    "voiceFallbackFile": false,
+    "ignoreSenders": [
+      "微信团队",
+      "微信支付",
+      "服务通知",
+      "订阅号消息",
+      "文件传输助手",
+      "微信运动"
+    ],
+    "goodnightText": "晚安，电量快没了，我先睡啦，明天见～",
+    "_micMode": "语音怎么进微信：auto=有虚拟声卡就模拟麦克风、没有才外放（默认）；virtual=只走模拟麦克风（没装就不发）；speaker=只外放；file=直接发音频文件",
+    "micMode": "auto",
+    "micPlayName": "CABLE Input",
+    "micRecName": "CABLE Output",
+    "_rhythmProfile": "发送节奏档位：natural（库默认，两次发送之间隔 2.5~6 秒，最像真人但慢）/fast（0.6~1.4 秒，仍是非恒定节奏+突发上限，聊天明显更快）/calm（最保守）/off（完全不限，仅供对照实验，别常用）。改完重启桥接生效。注意：光切档位不够 —— 真正的间隔由下面 writeGapSec / writeBurst / writeCooloffSec 决定，档位只影响光标和按键的抖动",
+    "rhythmProfile": "natural",
+    "_writeGapSec": "两次「对外可见的写动作」之间至少隔几秒（库的 rhythm 节流）。库默认 natural 是 2.5~6 秒，一条回复拆成文字+表情包+语音时要拖十几秒；默认收到 1.6，实际取 1.6~3.5 秒随机",
+    "writeGapSec": 1.6,
+    "_writeBurst": "120 秒内最多允许几次写动作，超了要冷却（默认 10）。库默认 natural 只有 6 次，群里一热闹就撞上限，第 7 个动作强制冷却 30~75 秒",
+    "writeBurst": 10,
+    "_writeCooloffSec": "撞到上限后冷却多少秒（默认 14，实际取 8~20）。以前是 30~75 秒",
+    "writeCooloffSec": 14,
+    "_minReplyGapSec": "同一个会话两次回复之间至少隔几秒（默认 1.2）。以前写死 3 秒起、最长 8 秒，和写动作节流是串联的",
+    "minReplyGapSec": 1.2,
+    "_maxReplyGapSec": "同上，这条是随机上限（默认 3.0）",
+    "maxReplyGapSec": 3,
+    "_bubbleGapSec": "一条回复拆成多条气泡时，两条之间的停顿秒数（0~5）。库的节奏 gate 已经保证不会贴着连发，这里只是补充的自然停顿",
+    "bubbleGapSec": 0.6,
+    "_humanPace": "像真人一点：打字有快慢、发之前先愣一下、气泡间隔上下抖。关掉就退回「秒发 + 固定间隔」（排障对照用）",
+    "humanPace": true,
+    "_typeMsPerChar": "每个字按多少毫秒算「打字时间」（0~400）。55 大致是手机输入法正常手速；调大会更慢更像在慢慢敲",
+    "typeMsPerChar": 55,
+    "_typeJitter": "打字时间的抖动比例（0~0.9）。0.4=上下浮动四成，避免每条都一模一样",
+    "typeJitter": 0.4,
+    "_typeMaxSec": "单条「打字时间」的上限（秒，默认 3.2）。以前写死 4.5，长回复光打字就 4.5 秒",
+    "typeMaxSec": 3.2,
+    "_attachGapSec": "文字发完到表情包/语音之间的前摇基准（秒，默认 0.6）。以前写死 1.2 起、最长 3.6",
+    "attachGapSec": 0.6,
+    "_beforeTypeSec": "收到消息到开始「打字」之间先愣一下的秒数（0~5）",
+    "beforeTypeSec": 0.5,
+    "_bubbleJitter": "两条气泡之间停顿的抖动比例（0~0.9），在 bubbleGapSec 上下浮动",
+    "bubbleJitter": 0.35,
+    "_nightQuiet": "夜间静默：这段时间她在睡觉，除了主人的私聊，谁的消息都不发（默认 01:30-07:00）。24 小时秒回是最明显的机器人特征，凌晨的写动作尤其扎眼。写空串或 off 关闭。",
+    "nightQuiet": "01:30-07:00",
+    "_maxRepliesPerMin": "同一会话每分钟最多回几条（1~8，默认 4）。调大更像「手速快」，但几条消息挤在一秒里发完就是最典型的脚本特征。",
+    "maxRepliesPerMin": 4,
+    "_voiceFallbackFile": "录不成时退成发音频文件。auto 模式下无论这里写什么都退（这条是给 voiceSend=mic 留的手动开关）。"
+  },
+  "gateway": {
+    "_说明": "给自建中转服务用的 webhook 配置（方案B）。本地桥接不需要 outboundUrl，回复直接写在 HTTP 响应里。2026-11-27：首次启动自动生成随机入站 token 到 data/secrets/gateway-<platform>.token，bridge 脚本会读这个文件；不要再手填 change-me-*。sendBubbles=长回复要不要拆成多条气泡分别发出去（只影响配了 outboundUrl 的中转模式；本地桥接自己会拆）",
+    "wechat": {
+      "enabled": true,
+      "inboundToken": "",
+      "inboundTokenRef": "file:data/secrets/gateway-wechat.token",
+      "autoToken": true,
+      "rotationGraceSec": 86400,
+      "outboundUrl": "",
+      "outboundHeaders": {},
+      "sendBubbles": false,
+      "_inboundToken说明": "留空 + inboundTokenRef 指向随机 token 文件。老配置里的 change-me-* 只在回环地址兼容到桥接改用 token 文件；token 轮换时旧口令保留 rotationGraceSec 秒，之后自动失效。"
+    },
+    "douyin": {
+      "enabled": false,
+      "inboundToken": "",
+      "inboundTokenRef": "file:data/secrets/gateway-douyin.token",
+      "autoToken": true,
+      "rotationGraceSec": 86400,
+      "outboundUrl": "",
+      "outboundHeaders": {},
+      "sendBubbles": false,
+      "_inboundToken说明": "同 wechat：随机 token 写文件，配置里只留引用；不要再手填弱口令。"
+    }
+  },
+  "links": {
+    "_说明": "别人发链接时要不要读标题/摘要/正文（视频只读得到文案）",
+    "enabled": true,
+    "timeoutMs": 6000,
+    "cacheMinutes": 60
+  },
+  "log": {
+    "_说明": "日志级别：debug / info / warn / error，日志在 data/whale.log",
+    "level": "info"
+  },
+  "vision": {
+    "_说明": "图片理解（看图说话）。默认智谱 GLM-4V-Flash，免费额度就够用；apiKey 留空则用 data/settings.json 里的 Key",
+    "apiKey": "",
+    "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+    "model": "glm-4v-flash",
+    "timeoutMs": 30000
+  },
+  "voice": {
+    "_说明": "语音消息转文字。默认阿里云百炼 qwen3-asr-flash；apiKey 留空则用 data/settings.json 里的 Key。maxSeconds=超过多少秒的语音不转",
+    "enabled": true,
+    "apiKey": "",
+    "baseUrl": "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
+    "model": "qwen3-asr-flash",
+    "timeoutMs": 90000,
+    "maxSeconds": 120
+  },
+  "sticker": {
+    "_说明": "表情包。素材放 data/stickers/ 里；文件名按「信任X_好感Y_对象…_状态…_原名」放（例如 信任60_好感45_对象朋友,同事_状态闲聊_ds_开心_01.gif），发送时会按当前人物的信任/好感/关系挑图，信任不够不发太亲密的。chance=模型没主动发时她自己发的概率（0~1，也可以写百分数比如 100=100%；0 就是只在想发的时候发）。policy=发送管理：冷却 / 每小时每天上限 / 群聊开关 / 免打扰时段 / 静音标签 / groupBlockIntimate=群里不发「对象全是恋人/伴侣」的亲密图，网页「表情包」页里能直接调",
+    "enabled": true,
+    "dir": "",
+    "chance": 0.12,
+    "maxPerReply": 1,
+    "defaultTag": "开心",
+    "favorite": true,
+    "moodPick": true,
+    "recentLimit": 6,
+    "variety": true,
+    "varietyWindow": 1,
+    "relationRule": true,
+    "_trustTolerance": "按关系挑图时的「信任容差」：图要求「信任≥X」，只要 X ≤ 当前信任 + 这个值就允许发。默认 30（保守，给刚认识的人留余地）；本机 config.json 用的是 45（30 时除「开心」外几乎全被挡掉，她会挑不出图干脆不发）。调大 = 更宽松，调小 = 更严格。",
+    "trustTolerance": 30,
+    "useGenerated": true,
+    "_generatedChance": "表情位用「她自己生成的图」顶替素材库表情包的概率（0~1）。生成图就是 data/persona/generated 里那些照片，表情位挑中时会当成一张图片发出去。",
+    "generatedChance": 0.4,
+    "_generatedQuietMinutes": "刚在聊天里发过照片之后的静默分钟数（默认 20，设 0 关掉）。这段时间表情位只用素材库表情、不再顶一张「她的照片」上去 —— 否则主人会看到「怎么连发了两张图」。",
+    "generatedQuietMinutes": 20,
+    "policy": {
+      "enabled": true,
+      "cooldownSec": 15,
+      "maxPerHour": 20,
+      "maxPerDay": 60,
+      "groupEnabled": true,
+      "groupBlockIntimate": true,
+      "quietHours": [],
+      "mutedTags": [],
+      "groupMutedTags": {}
+    },
+    "vision": "cdn",
+    "_vision": "收到表情包时怎么认内容：cdn=从微信 CDN 直链下载真图再让看图模型认（默认）；screenshot=截屏兜底（会抢前台，不推荐）；off=不认"
+  },
+  "tts": {
+    "_说明": "语音条（她真的开口说话）。合成用阿里云百炼 qwen3-tts-flash，apiKey 留空就用 voice.apiKey。voice 可选 Cherry / Serena / Chelsie / Ethan。voiceMode：fixed=永远用 voice（默认）/ rotate=按 voices 轮换 / random=每条随机。styleVoices 给语气配专属音色，pitch/speed/volume 是全局音色微调（pitch 半音，正数更尖更幼、负数更低沉）。看设置 --list-tts，试听 --test-tts \"主人晚安\" --voice Cherry --play。longTextChars 是长回复自动转语音的阈值：一条超过这么多字就一定用语音念整段（默认 40，0 = 关掉这条只管概率）；voiceReplyChance 是对方刚发过语音时她开口的概率；privateOnly 为 true 时群里不发语音条",
+    "enabled": true,
+    "model": "qwen3-tts-flash",
+    "voice": "Cherry",
+    "voiceMode": "fixed",
+    "styleVoices": {
+      "撒娇": "Cherry",
+      "困": "Serena"
+    },
+    "pitch": 0,
+    "speed": 1,
+    "volume": 1,
+    "sapiVoice": "",
+    "apiKey": "",
+    "baseUrl": "",
+    "maxChars": 60,
+    "chance": 0.12,
+    "privateOnly": true,
+    "maxPerReply": 1,
+    "timeoutMs": 30000,
+    "voices": [],
+    "longTextChars": 40,
+    "alsoSendText": false,
+    "voiceReplyChance": 0.55,
+    "engine": "auto",
+    "edgeVoice": "zh-CN-XiaoyiNeural",
+    "customUrl": "",
+    "customApiKey": "",
+    "customVoice": "",
+    "styles": {
+      "撒娇": {
+        "pitch": 3,
+        "speed": 0.98,
+        "volume": 1,
+        "label": "撒娇"
+      },
+      "开心": {
+        "pitch": 2,
+        "speed": 1.06,
+        "volume": 1.05,
+        "label": "开心"
+      },
+      "生气": {
+        "pitch": 1,
+        "speed": 1.12,
+        "volume": 1.3,
+        "label": "生气"
+      },
+      "委屈": {
+        "pitch": -1.5,
+        "speed": 0.9,
+        "volume": 0.95,
+        "label": "委屈"
+      },
+      "困": {
+        "pitch": -2,
+        "speed": 0.86,
+        "volume": 0.9,
+        "label": "困"
+      },
+      "正经": {
+        "pitch": 0,
+        "speed": 1,
+        "volume": 1,
+        "label": "正经"
+      }
+    }
+  }
+}

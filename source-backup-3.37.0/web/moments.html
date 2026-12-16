@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · 朋友圈</title>
+<link rel="stylesheet" href="/assets/common.css" />
+<style>
+  :root { --bg:#04121f; --card:rgba(10,36,58,.9); --line:rgba(120,210,255,.18); --text:#e6f8ff; --dim:#a9cfe4; --cyan:#57d6ff; --ok:#7ff0c0; --bad:#ffb3c0; --warn:#ffd479; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:var(--text);
+    background: radial-gradient(1200px 700px at 10% -10%, #0d3f63, transparent 60%), linear-gradient(180deg,#041625,#02101d); min-height:100dvh; }
+  a { color:var(--cyan); }
+  main { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+  .card h2 { margin:0; font-size:15px; color:var(--cyan); font-weight:600; }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .row.between { justify-content:space-between; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--dim); }
+  input[type=text], input[type=number], select, textarea { font-family:inherit; font-size:13.5px; color:var(--text); background:rgba(2,14,26,.75); border:1px solid var(--line); border-radius:10px; padding:9px 11px; outline:none; width:100%; }
+  textarea { min-height:84px; resize:vertical; line-height:1.6; }
+  input:focus, select:focus, textarea:focus { border-color:rgba(87,214,255,.55); }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  /* 固定 4 列：设置项多的时候行列整齐，不再随宽度乱挤（2026-11-21 用户反馈对齐问题） */
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px 14px; align-items:start; }
+  .grid4 label { min-width:0; }
+  .grid4 input, .grid4 select { width:100%; height:38px; }
+  .grid4 textarea { width:100%; min-height:38px; height:38px; resize:vertical; }
+  .grid4 .span2 { grid-column:span 2; }
+  @media (max-width:980px) { .grid4 { grid-template-columns:repeat(2,1fr); } .grid4 .span2 { grid-column:span 2; } }
+  @media (max-width:560px) { .grid4 { grid-template-columns:1fr; } .grid4 .span2 { grid-column:span 1; } }
+  button { font-family:inherit; font-size:13.5px; color:var(--text); background:rgba(87,214,255,.14); border:1px solid var(--line); border-radius:10px; padding:9px 14px; cursor:pointer; }
+  button:hover { background:rgba(87,214,255,.24); }
+  button.primary { background:rgba(87,214,255,.32); border-color:rgba(87,214,255,.5); }
+  button.danger { color:var(--bad); border-color:rgba(255,179,192,.35); background:rgba(255,120,140,.12); }
+  button:disabled { opacity:.62; cursor:not-allowed; }
+  .hint { color:var(--dim); font-size:12px; line-height:1.7; margin:6px 0 0; }
+  .meta { color:var(--dim); font-size:11.5px; }
+  .badge { font-size:10.5px; font-weight:400; padding:2px 7px; border-radius:999px; border:1px solid var(--line); color:var(--dim); }
+  .badge.on { color:var(--ok); border-color:rgba(127,240,192,.45); }
+  .badge.off { color:var(--dim); }
+  .badge.warn { color:var(--warn); border-color:rgba(255,212,121,.45); }
+  .empty { color:var(--dim); font-size:13px; padding:14px 2px; }
+  /* 读回来的朋友圈 + 评论列表 */
+  .mnt { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; background:rgba(3,20,34,.5); }
+  .mnt-head { font-size:13px; line-height:1.7; margin-bottom:8px; }
+  .mnt-head b { color:#a8d8ff; font-weight:600; }
+  .mnt-cmts { display:flex; flex-direction:column; gap:6px; border-top:1px dashed var(--line); padding-top:8px; }
+  .cmt { font-size:12.5px; line-height:1.7; color:var(--text); display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .cmt.dim { color:var(--dim); }
+  .cmt b { color:var(--cyan); font-weight:600; }
+  button.mini { font-size:11px; padding:2px 9px; border-radius:999px; border:1px solid var(--line);
+    background:transparent; color:var(--dim); cursor:pointer; font-family:inherit; }
+  button.mini:hover { color:var(--cyan); border-color:rgba(87,214,255,.5); }
+  button.mini:disabled { opacity:.62; cursor:not-allowed; }
+  /* 朋友圈预览：像一张卡片 */
+  .moment-preview { border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:rgba(3,20,34,.55); display:flex; flex-direction:column; gap:10px; }
+  .moment-preview .who { display:flex; align-items:center; gap:10px; }
+  .moment-preview .face { width:38px; height:38px; border-radius:8px; object-fit:cover; border:1px solid var(--line); }
+  .moment-preview .who b { font-size:13.5px; color:#a8d8ff; font-weight:600; }
+  .moment-preview .body { font-size:14px; line-height:1.75; white-space:pre-wrap; word-break:break-word; }
+  .moment-preview .foot { display:flex; gap:8px; color:var(--dim); font-size:11.5px; }
+  .chip-row { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { font-size:12.5px; padding:5px 11px; border-radius:999px; border:1px solid var(--line); cursor:pointer; background:rgba(87,214,255,.08); color:var(--dim); }
+  .chip.on { background:rgba(87,214,255,.3); border-color:rgba(87,214,255,.55); color:var(--text); }
+  #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(10px); background:rgba(10,40,64,.96); border:1px solid var(--line); border-radius:12px; padding:10px 18px; font-size:13.5px; opacity:0; transition:.25s; pointer-events:none; z-index:9; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="page-head" style="--wbnav-w:1000px">
+  <h1>🌊 朋友圈</h1>
+  <small>让她自己发一条朋友圈：什么时候发、发什么形式、发不出去怎么办</small>
+</div>
+
+<nav class="wbnav" style="--wbnav-w:1000px">
+  <a class="nav-brand" href="/"><img src="/assets/avatar.jpg" alt="鲸鲸" />对话</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/profiles">档案 · 记忆</a>
+  <a class="nav-item" href="/accounts">账号</a>
+  <a class="nav-item" href="/persona">调教</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item" href="/stickers">表情</a>
+  <a class="nav-item" href="/tts">语音</a>
+  <a class="nav-item" href="/friends">好友</a>
+  <span class="nav-sep"></span>
+  <a class="nav-item on" href="/moments">朋友圈</a>
+  <a class="nav-item" href="/models">能力中心</a>
+
+  <a class="nav-item" href="/debug">控制台</a>
+  <span class="nav-extra"><span class="badge" id="stateBadge">—</span></span>
+</nav>
+
+<main>
+  <div class="card">
+    <div class="row between">
+      <h2>现在发不发</h2>
+      <span class="meta" id="dueText">—</span>
+    </div>
+    <div class="row" style="gap:18px">
+      <span class="meta">今天已发 <b id="sentToday">0</b> 条</span>
+      <span class="meta">上次发布：<span id="lastSent">—</span></span>
+      <span class="meta">节奏：<span id="everyText">—</span></span>
+    </div>
+    <p class="hint" id="dueHint">正在看她今天该不该发…</p>
+  </div>
+
+  <div class="card">
+    <div class="row between">
+      <h2>发一条试试</h2>
+      <span class="meta" id="composeMeta">—</span>
+    </div>
+    <div class="chip-row" id="kindChips"></div>
+    <!-- 2026-11-25 审计修复（F45）：这条是「单条试发」的形式选择器（以前只有死注释没实现）——
+         这里选的是这次发出去用哪种形式，上面卡片里的多选是「自动发」的常驻配置，两回事 -->
+    <label class="meta" style="display:flex;align-items:center;gap:6px;margin-top:8px">这次用哪种形式
+      <select id="mSendKind" style="font-size:12px"></select>
+    </label>
+    <textarea id="momentText" maxlength="500" placeholder="点「让她想一句」让模型按人设写；也可以自己改。"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="btnCompose" type="button">让她想一句</button>
+      <button class="primary" id="btnPublish" type="button">现在就发出去</button>
+      <span class="meta" id="publishHint"></span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="meta" style="display:flex;flex-direction:row;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" id="mWithImage" /> 顺手配张图
+      </label>
+      <select id="mImageSource" style="font-size:12px">
+        <option value="auto">先让她自己画，画不出再上网搜</option>
+        <option value="ai">只让她自己用 AI 画（用你在能力中心选的画图模型）</option>
+        <option value="search">只上网搜一张</option>
+      </select>
+      <span class="meta" id="imageInfo"></span>
+    </div>
+    <div id="imagePreview"></div>
+    <p class="hint">
+      配图默认由她自己画：固定人设（深蓝长发 / 海蓝眼睛 / 鲸鱼发饰 / 深蓝女仆裙）+ 按正文的心情换场景，
+      画好的图存到 <code>data/moments-img/</code> 再连图一起发。<br />
+      画不出（没 Key、超时、限流）才退到上网搜，两个都不行就发纯文字，不会因为配图卡住。<br />
+      点「现在就发出去」会排一个任务，桥接端（examples/wechatauto_bridge.py）<strong>几秒内</strong>去点微信的
+      「发现 → 朋友圈 → 发表 → 右键 → 发表文字」，把正文贴进去再点发表。<br />
+      发出去之前微信里不能有人在操作 —— 你正在打字的时候它会等下一轮。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>自动发朋友圈</h2>
+    <div class="grid4" style="margin-top:10px">
+      <label>总开关
+        <select id="mEnabled"><option value="false">关着（只在上面手动发）</option><option value="true">开着（按下面节奏自己发）</option></select>
+      </label>
+      <label>多久发一条
+        <select id="mFreq">
+          <option value="">自己填分钟数（看下一栏）</option>
+          <option value="daily">每天一条</option>
+          <option value="every3Days">每 3 天一条</option>
+          <option value="weekly">每周一条</option>
+          <option value="biweekly">每两周一条</option>
+          <option value="monthly">每月一条</option>
+        </select>
+      </label>
+      <label>平均间隔（分钟） <input type="number" id="mEvery" min="10" max="43200" step="10" /></label>
+      <label>回看几天 <input type="number" id="mSummaryDays" min="1" max="60" step="1" /></label>
+      <label class="span2">时间窗（一行一个，如 09:00-23:00）
+        <textarea id="mWindows" placeholder="09:00-23:00"></textarea>
+      </label>
+      <label>每天最多几条 <input type="number" id="mMax" min="0" max="20" step="1" /></label>
+      <label>正文最长字数 <input type="number" id="mChars" min="20" max="300" step="10" /></label>
+      <label>抖动（分钟，只往后推） <input type="number" id="mJitter" min="0" max="720" step="5" /></label>
+      <label>静默：刚聊过就先不发（分钟） <input type="number" id="mQuiet" min="0" max="240" step="5" /></label>
+      <label>用模型写（关掉只用内置模板）
+        <select id="mUseModel"><option value="true">用模型</option><option value="false">只用模板</option></select>
+      </label>
+      <label>结合这几天的经历和对话
+        <select id="mUseSummary"><option value="true">结合（有感而发）</option><option value="false">不结合（随手一句）</option></select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="btnSaveMoments" type="button">保存设置</button>
+      <button id="btnReload" type="button">重新读一遍</button>
+      <span class="meta" id="saveHint"></span>
+    </div>
+    <p class="hint">
+      默认是<strong>关着</strong>的：发朋友圈是公开动作，装好之后要不要天天自动发，得你自己点头。<br />
+      发的内容形式在下面勾，三种会轮着来。
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="row between">
+      <h2>别人评论她，回不回</h2>
+      <span class="meta" id="replyCountText">—</span>
+    </div>
+    <p class="hint">
+      她自己发的朋友圈下面，别人来评论时，她可以隔一阵回一句。<br />
+      桥接端每 <strong id="replyEveryText">20</strong> 分钟去看一眼有没有新评论；没新评论就什么都不做，不会打扰你。
+    </p>
+    <div class="grid2" style="margin-top:10px">
+      <label>回复概率（0 = 从不回，1 = 每条都回） <input type="number" id="mReplyChance" min="0" max="1" step="0.05" /></label>
+      <label>一天最多回几条（0 = 不限） <input type="number" id="mReplyMax" min="0" max="50" step="1" /></label>
+      <label>隔多久看一眼（分钟） <input type="number" id="mReplyCheck" min="5" max="1440" step="5" /></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="btnSaveReply" type="button">保存回复设置</button>
+      <span class="meta" id="replyHint"></span>
+    </div>
+    <p class="hint">
+      默认六成概率回：全回像客服，一次不回又太冷。<br />
+      回过的评论会记下来，不会同一句回两遍。<br />
+      回复是「点那个人自己的评论再回」，微信里显示成「鲸鲸 回复 某某：…」，
+      别人一眼就知道在跟谁说话，不会像在朋友圈下面公开喊话。
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="row between">
+      <h2>读朋友圈 / 手动回一条</h2>
+      <button id="btnReadMoments" type="button">读最近的</button>
+    </div>
+    <p class="hint">
+      下面是最近几条朋友圈（含评论）。想让她回谁，直接在那一行点「回这条」。
+    </p>
+    <div id="momentList" class="empty">还没读。点右上角「读最近的」。</div>
+  </div>
+
+  <div class="card">
+    <div class="row between">
+      <h2>最近的动作</h2>
+      <span class="meta" id="actCounts">—</span>
+    </div>
+    <div id="actList"><p class="empty">还没有动作。</p></div>
+    <p class="hint">
+      拍一拍、发朋友圈、加好友、同意申请都从这个队列走。状态含义：
+      <span class="badge warn">排队中</span>
+      <span class="badge warn">正在做</span>
+      <span class="badge on">成功了</span>
+      <span class="badge">跳过了</span>
+      <span class="badge off">失败了</span>
+      失败会带上原因（比如「微信窗口没找到」「桥接端不在」）。
+    </p>
+  </div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/assets/act.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const state = { kinds: [], labels: {}, cfg: null, state: null, due: null, kind: 'text', accounts: null, image: '' };
+// 2026-12-14 修复（t2#3，P2）：设置区字段（间隔/上限/时间窗/回复概率等）被 15s 轮询
+// loadAll()→renderMoments() 重新赋值，用户改了没点保存就被静默回滚。用一个脏标记记住
+// 「设置区被手动改过且没保存」，轮询期间跳过刷新；保存成功或手动点「重新读」再清掉。
+let settingsDirty = false;
+const SETTINGS_FIELD_IDS = ['mEnabled', 'mWindows', 'mFreq', 'mEvery', 'mJitter', 'mMax', 'mQuiet', 'mChars', 'mUseModel', 'mUseSummary', 'mSummaryDays', 'mReplyChance', 'mReplyMax', 'mReplyCheck', 'mImageSource', 'mWithImage'];
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function when(ts) {
+  if (!ts) return '从没发过';
+  const d = new Date(Number(ts));
+  if (Number.isNaN(d.getTime())) return '—';
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return sameDay ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+}
+
+const REASON_TEXT = {
+  disabled: '自动发是关着的 —— 想让它自己发，先打开上面的总开关。',
+  out_of_window: '现在不在时间窗里，等到了时间她自己会发。',
+  daily_cap: '今天已经发够了，明天再发。',
+  too_soon: '离上一条还太近，再等等。',
+  ok: '现在就可以发。到点之后桥接端会自己动手。',
+};
+
+// 2026-11-26 复查修复（R3 E164）：15 秒轮询加 AbortController —— 上一次还没回来
+// 又发一次时，旧的慢响应可能后到、把新状态覆盖回去。
+let _loadAbort = null;
+async function loadAll() {
+  if (_loadAbort) { try { _loadAbort.abort(); } catch { /* ignore */ } }
+  const ac = new AbortController();
+  _loadAbort = ac;
+  const sig = ac.signal;
+  try {
+    const r = await fetch('/api/moments', { signal: sig });
+    const d = await r.json();
+    if (sig.aborted) return;
+    state.cfg = d.cfg || {};
+    state.state = d.state || {};
+    state.due = d.due || {};
+    state.kinds = d.kinds || ['text'];
+    state.labels = d.labels || {};
+    renderMoments();
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    $('dueHint').textContent = '读不到状态：' + e.message + '（服务端没起？）';
+  }
+  try {
+    const r = await fetch('/api/act?limit=12', { signal: sig });
+    const d = await r.json();
+    if (sig.aborted) return;
+    renderActions(d);
+  } catch { /* 队列读不到不影响别的 */ }
+  try {
+    const r = await fetch('/api/status', { signal: sig });
+    const d = await r.json();
+    if (sig.aborted) return;
+    state.accounts = d.account || null;
+  } catch { /* 头像拿不到就用默认 */ }
+  finally { if (_loadAbort === ac) _loadAbort = null; }
+}
+
+function renderMoments() {
+  const c = state.cfg || {};
+  const st = state.state || {};
+  const due = state.due || {};
+  $('sentToday').textContent = String(st.count || 0);
+  $('lastSent').textContent = when(st.lastTs);
+  $('everyText').textContent = due.freqLabel || ('每 ' + (c.everyMinutes || '—') + ' 分钟最多一条');
+  const on = Boolean(c.enabled);
+  const badge = $('stateBadge');
+  badge.textContent = on ? '自动发：开' : '自动发：关';
+  badge.className = 'badge ' + (on ? 'on' : '');
+  $('dueText').textContent = due.due ? '该发了' : ({ disabled: '关着', out_of_window: '不在时间窗', daily_cap: '今天发够了', too_soon: '还太早' }[due.reason] || '—');
+  const extra = due.reason === 'too_soon' && due.waitMinutes ? '（还有约 ' + due.waitMinutes + ' 分钟）' : '';
+  $('dueHint').textContent = (REASON_TEXT[due.reason] || '—') + extra;
+
+  $('mEnabled').value = String(on);
+  $('mWindows').value = (c.windows && c.windows.length ? c.windows.map((w) => w.raw || (w.start + '-' + w.end)) : ['09:00-23:00']).join('\n');
+  // 频率：能把 everyMinutes 对上预设就回选预设，否则留空让她自己看分钟数
+  const FREQ_MAP = { daily: 1440, every3Days: 4320, weekly: 10080, biweekly: 20160, monthly: 43200 };
+  let freqKey = '';
+  for (const [k, mins] of Object.entries(FREQ_MAP)) {
+    if (Math.abs((c.everyMinutes || 0) - mins) < 30) { freqKey = k; break; }
+  }
+  $('mFreq').value = freqKey;
+  $('mEvery').value = c.everyMinutes || 240;
+  $('mJitter').value = c.jitterMinutes == null ? 40 : c.jitterMinutes;
+  $('mMax').value = c.maxPerDay == null ? 3 : c.maxPerDay;
+  $('mQuiet').value = c.quietAfterMinutes == null ? 30 : c.quietAfterMinutes;
+  $('mChars').value = c.maxChars || 120;
+  $('mUseModel').value = String(c.useModel !== false);
+  $('mUseSummary').value = String(c.useSummary !== false);
+  $('mSummaryDays').value = c.summaryDays || 7;
+  // 别人评论她，回不回
+  $('mReplyChance').value = c.replyChance == null ? 0.6 : c.replyChance;
+  $('mReplyMax').value = c.replyMaxPerDay == null ? 5 : c.replyMaxPerDay;
+  $('mReplyCheck').value = c.replyCheckMinutes || 20;
+  $('replyEveryText').textContent = String(c.replyCheckMinutes || 20);
+  $('mImageSource').value = c.imageSource || 'auto';
+  const rDay = st.replyCount || 0;
+  $('replyCountText').textContent = '今天回过 ' + rDay + ' 条';
+
+  // 内容形式（多选，至少要留一个）
+  const chips = $('kindChips');
+  chips.innerHTML = '';
+  for (const k of state.kinds) {
+    const b = document.createElement('span');
+    b.className = 'chip' + ((c.kinds || []).includes(k) ? ' on' : '');
+    b.textContent = state.labels[k] || k;
+    b.onclick = () => {
+      const set = new Set(c.kinds || []);
+      if (set.has(k)) set.delete(k); else set.add(k);
+      if (!set.size) return toast('至少要留一种形式');
+      c.kinds = state.kinds.filter((x) => set.has(x));
+      renderMoments();
+    };
+    chips.appendChild(b);
+  }
+  // 单条试发时选的形式（同步到「发一条试试」卡片里的下拉框，F45）
+  if (!state.kind || !state.kinds.includes(state.kind)) state.kind = state.kinds[0];
+  const sel = $('mSendKind');
+  if (sel) {
+    sel.innerHTML = state.kinds.map((k) => '<option value="' + esc(k) + '"' + (k === state.kind ? ' selected' : '') + '>' + esc(state.labels[k] || k) + '</option>').join('');
+    sel.onchange = () => { state.kind = sel.value || state.kinds[0]; };
+  }
+}
+
+function renderActions(d) {
+  const c = d.counts || {};
+  $('actCounts').textContent = '排队 ' + (c.pending || 0) + ' · 在做 ' + (c.running || 0) +
+    ' · 成功 ' + (c.done || 0) + ' · 跳过 ' + (c.skipped || 0) + ' · 失败 ' + (c.failed || 0);
+  const list = $('actList');
+  const items = d.items || [];
+  if (!items.length) {
+    list.innerHTML = '<p class="empty">还没有动作。上面的「现在就发出去」点一下就有了。</p>';
+    return;
+  }
+  const STATUS = { pending: ['排队中', 'warn'], running: ['正在做', 'warn'], done: ['成功了', 'on'], skipped: ['跳过了', ''], failed: ['失败了', 'off'] };
+  list.innerHTML = items.map((x) => {
+    const [label, cls] = STATUS[x.status] || ['—', ''];
+    const kind = (d.labels || {})[x.kind] || x.kind;
+    const payload = x.payload && typeof x.payload === 'object' ? x.payload : {};
+    const what = payload.text || payload.who || payload.account || (payload.names ? payload.names.join('、') : '') || '';
+    return '<div class="row between" style="padding:8px 0;border-top:1px solid rgba(120,210,255,.1)">' +
+      '<span class="meta" style="flex:1;min-width:0">' +
+        '<b style="color:var(--text)">' + esc(kind) + '</b> ' +
+        '<span class="badge ' + cls + '">' + label + '</span> ' +
+        (what ? '<span style="color:var(--dim)">' + esc(String(what).slice(0, 40)) + '</span>' : '') +
+        (x.note ? '<br /><span style="color:var(--dim);font-size:11.5px">' + esc(String(x.note).slice(0, 120)) + '</span>' : '') +
+      '</span>' +
+      '<span class="meta">' + esc(when(x.createdAt)) + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+async function compose() {
+  const btn = $('btnCompose');
+  btn.disabled = true;
+  $('composeMeta').textContent = '正在让她想…';
+  $('imageInfo').textContent = '';
+  const withImg = $('mWithImage').checked;
+  const src = $('mImageSource').value || 'auto';
+  if (withImg && src !== 'search') $('imageInfo').textContent = '想好之后她还要自己画张图，稍等…';
+  try {
+    const r = await fetch(
+      '/api/moments/compose?kind=' + encodeURIComponent(state.kind) +
+      (withImg ? '&withImage=1&imageSource=' + encodeURIComponent(src) : '')
+    );
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '生成失败');
+    $('momentText').value = d.text || '';
+    state.image = d.image || '';
+    state.imageSource = d.imageSource || '';
+    $('composeMeta').textContent = (d.mock ? '用的是内置模板（没 Key 或演示模式）' : '模型写的') + ' · ' + (state.labels[d.kind] || d.kind);
+    if (withImg) {
+      if (!d.image) {
+        $('imageInfo').textContent = d.imageError ? '配图没成（' + d.imageError + '），这条发纯文字' : '没找到合适的图，这条发纯文字';
+      } else if (d.imageSource === 'ai') {
+        $('imageInfo').textContent = '她自己画了一张，正预览';
+        previewImage(d.image);
+      } else {
+        $('imageInfo').textContent = '配图已找好（搜的是「' + (d.imageQuery || '') + '」）';
+        previewImage(d.image);
+      }
+    }
+  } catch (e) {
+    $('composeMeta').textContent = '生成失败：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// 配图预览（读本地文件走 /api/moments/file?path=…）
+function previewImage(file) {
+  const box = $('imagePreview');
+  if (!box || !file) return;
+  const name = String(file).split(/[\\/]/).pop();
+  box.innerHTML = '<img src="/api/moments/file?name=' + encodeURIComponent(name) + '" alt="配图" ' +
+    'style="max-width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--line)" />' +
+    '<div class="meta" style="margin-top:4px">' + esc(name) + '</div>';
+}
+
+async function publish() {
+  const text = String($('momentText').value || '').trim();
+  if (!text) return toast('先写一句，或者点「让她想一句」');
+  // 2026-11-25 审计修复（F42）：真发朋友圈是大事，先确认一下再动手
+  // 2026-11-26 复查修复（R3 E119）：确认框里看不出「带不带图、图从哪来」，
+  // 而这两件事才是用户真正要确认的（配图会额外调模型/花钱）。
+  const wantImg = Boolean($('mWithImage') && $('mWithImage').checked);
+  const imgSrc = ($('mImageSource') && $('mImageSource').value) || 'auto';
+  const srcLabel = { ai: '她自己画一张', search: '上网搜一张', auto: '先画，画不出再搜' }[imgSrc] || imgSrc;
+  const imgLine = wantImg
+    ? (state.image ? '配图：用已经准备好的那张（' + String(state.image).split(/[\\/]/).pop() + '）' : '配图：' + srcLabel + '（会额外调用模型/搜索）')
+    : '配图：不带图（纯文字）';
+  if (!confirm('确定现在就发这条朋友圈？\n\n' + text.slice(0, 120) + '\n\n' + imgLine)) return;
+  const btn = $('btnPublish');
+  btn.disabled = true;
+  $('publishHint').textContent = '正在排队…';
+  try {
+    const body = { kind: 'moments', payload: { text } };
+    // 勾了配图但还没图（正文是手打的，或刚才没画成），就现弄一张
+    if ($('mWithImage').checked && !state.image) {
+      const src = $('mImageSource').value || 'auto';
+      $('publishHint').textContent = src === 'search' ? '正在上网找配图…' : '正在让她自己画一张…';
+      try {
+        const q =
+          '/api/moments/image?q=' + encodeURIComponent(text.slice(0, 20)) +
+          '&kind=' + encodeURIComponent(state.kind) +
+          (src === 'ai' ? '&mode=ai' : '');
+        const ir = await fetch(q);
+        const id = await ir.json();
+        if (id.ok && id.file) {
+          state.image = id.file;
+          state.imageSource = id.source || src;
+          $('imageInfo').textContent = id.source === 'ai' ? '她自己画了一张，已带上' : '配图已找好';
+          previewImage(id.file);
+        } else {
+          $('imageInfo').textContent = '配图没成' + (id.error ? '（' + id.error + '）' : '') + '，这条发纯文字';
+        }
+      } catch (_) { /* 弄图失败就当没有，别挡住发文 */ }
+    }
+    if ($('mWithImage').checked && state.image) body.payload.image = state.image;
+    $('publishHint').textContent = '正在排队…';
+    const r = await actFetch('/api/act', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '排队失败');
+    $('publishHint').textContent = d.deduped ? '已经在队列里了，等桥接端去发' : '已排队，几秒后就去发';
+    toast('已排队：桥接端马上就去发');
+    setTimeout(loadAll, 1200);
+  } catch (e) {
+    $('publishHint').textContent = '失败：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function saveMoments() {
+  // 2026-11-25 审计修复（F47）：打开「自动发朋友圈」是大动作，先确认；其它字段随便改不用问
+  const turningOn = mEnabled.value === 'true' && !((state.cfg && state.cfg.enabled) === true);
+  if (turningOn && !confirm('确定让她自动发朋友圈？她会按下面的节奏自己发，不用每次问你。')) return;
+  const btn = $('btnSaveMoments');
+  btn.disabled = true;
+  $('saveHint').textContent = '正在保存…';
+  try {
+    const patch = {
+      moments: {
+        enabled: $('mEnabled').value === 'true',
+        windows: String($('mWindows').value || '').split(/\n+/).map((s) => s.trim()).filter(Boolean),
+        freq: $('mFreq').value || '',
+        everyMinutes: Number($('mEvery').value) || 240,
+        jitterMinutes: Number($('mJitter').value) || 0,
+        maxPerDay: Number($('mMax').value) || 0,
+        quietAfterMinutes: Number($('mQuiet').value) || 0,
+        maxChars: Number($('mChars').value) || 120,
+        useModel: $('mUseModel').value === 'true',
+        useSummary: $('mUseSummary').value === 'true',
+        summaryDays: Number($('mSummaryDays').value) || 7,
+        kinds: (state.cfg && state.cfg.kinds) || ['text'],
+        imageSource: $('mImageSource').value || 'auto',
+      },
+    };
+    const r = await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify(patch),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    // 2026-11-21 起：桥接每轮重读 config.json，改完 1 分钟内生效，不用再重启桥接
+    $('saveHint').textContent = '已保存（桥接 1 分钟内生效，不用重启）';
+    toast('朋友圈设置已保存');
+    settingsDirty = false; // 2026-12-14（t2#3）：已落盘，轮询可以恢复刷新
+    await loadAll();
+  } catch (e) {
+    $('saveHint').textContent = '失败：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// 保存「别人评论她，回不回」这几项
+async function saveReply() {
+  const btn = $('btnSaveReply');
+  btn.disabled = true;
+  $('replyHint').textContent = '正在保存…';
+  try {
+    const r = await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Whale-Page': '1' },
+      body: JSON.stringify({
+        moments: {
+          replyChance: Number($('mReplyChance').value) || 0,
+          replyMaxPerDay: Number($('mReplyMax').value) || 0,
+          replyCheckMinutes: Number($('mReplyCheck').value) || 20,
+        },
+      }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    // 2026-12-14 修复（t2#9+N5）：原来写死「2 分钟内生效」，但桥接实际是
+    // time.sleep(max(120.0, replyCheckMinutes*60.0))，默认 20 分钟。按可配置间隔如实说明。
+    $('replyHint').textContent = '已保存（按回复检查间隔生效，默认约 20 分钟，可在设置里调整）';
+    toast('回复设置已保存');
+    await loadAll();
+  } catch (e) {
+    $('replyHint').textContent = '失败：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// 读最近的几条朋友圈，连同评论一起列出来
+let momentCache = [];
+
+async function readMoments() {
+  const btn = $('btnReadMoments');
+  btn.disabled = true;
+  $('momentList').className = 'empty';
+  $('momentList').textContent = '正在读…（要走微信界面，约 15 秒）';
+  try {
+    const r = await fetch('/api/moments/read?limit=5');
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '读取失败');
+    momentCache = d.items || [];
+    renderMomentList();
+  } catch (e) {
+    $('momentList').className = 'empty';
+    $('momentList').textContent = '读取失败：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderMomentList() {
+  const box = $('momentList');
+  if (!momentCache.length) {
+    box.className = 'empty';
+    box.textContent = '没读到朋友圈。';
+    return;
+  }
+  box.className = '';
+  box.innerHTML = momentCache.map((it, i) => {
+    const mine = it.isMine ? '（她自己发的）' : '';
+    const cmts = (it.comments || []).map((cm, j) => {
+      // 回复对象：refNickname 有值说明这条是在回某个人
+      const ref = cm.refNickname ? `回复 <b>${esc(cm.refNickname)}</b>：` : '';
+      const who = esc(cm.nickname || '某人');
+      const canReply = !cm.isMine
+        ? `<button class="mini" data-moment="${i}" data-uidx="${j}" data-tid="${esc(it.tid)}" data-to="${esc(cm.nickname || '')}">回 ${esc(cm.nickname || 'TA')}</button>`
+        : '';
+      return `<div class="cmt">${who} ${ref}${esc(cm.text || '')} ${canReply}</div>`;
+    }).join('') || '<div class="cmt dim">还没有评论</div>';
+    return `<div class="mnt">
+      <div class="mnt-head"><b>${esc(it.nickname || it.username)}</b>${mine}
+        <span class="dim">· ${esc(it.text || '').slice(0, 60)}</span></div>
+      <div class="mnt-cmts">${cmts}</div>
+    </div>`;
+  }).join('');
+  // 绑「回 XX」按钮
+  box.querySelectorAll('button.mini').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const to = b.dataset.to || '';
+      const tid = b.dataset.tid || '';
+      const text = prompt(`回 ${to} 一句：`, '');
+      if (!text) return;
+      // 2026-11-25 审计修复（F44）：回评论是公开动作，确认一下再发
+      if (!confirm(`确定回复 ${to}：${text}`)) return;
+      b.disabled = true;
+      b.textContent = '发送中…';
+      try {
+        const r = await actFetch('/api/act', {
+          method: 'POST',
+          body: JSON.stringify({
+            kind: 'comment',
+            payload: { text, tid, to },
+          }),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || '排队失败');
+        toast('排队了，桥接端会去发（约 20 秒）');
+        b.textContent = '已排队';
+      } catch (e) {
+        toast('失败：' + e.message);
+        b.disabled = false;
+        b.textContent = '回 ' + to;
+      }
+    });
+  });
+}
+
+// 顶栏头像跟着当前账号走
+async function paintBrand() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    const acc = d.account || {};
+    const img = document.querySelector('.nav-brand img');
+    if (img && acc.avatarUrl) img.src = acc.avatarUrl;
+  } catch { /* 拿不到就保持默认 */ }
+}
+
+$('btnCompose').addEventListener('click', compose);
+$('btnPublish').addEventListener('click', publish);
+$('btnSaveMoments').addEventListener('click', saveMoments);
+$('btnReload').addEventListener('click', () => { settingsDirty = false; loadAll(); toast('重新读了'); });
+$('btnSaveReply').addEventListener('click', saveReply);
+$('btnReadMoments').addEventListener('click', readMoments);
+
+// 内容形式：单条试发用哪个（点第二排小圆点选）
+document.addEventListener('DOMContentLoaded', () => {});
+// 2026-11-25 审计修复（F43）：轮询刷新会把正在填的表单/草稿冲掉 —— 输入框聚焦或已有未保存内容时跳过这轮
+function formDirty() {
+  // 2026-11-26 复查修复（R3 E102/P2）：原来的括号优先级写错了 ——
+  // `A || (B && C || D)` 里的 D 是 `el.type === 'text'`，于是任何文本框都返回 true，
+  // 连「聚焦在搜索框就永远不刷新」；更糟的是这个判断吞掉了下面「草稿有没有内容」那条。
+  // 现在写清楚：正在输入任何非勾选类控件，或朋友圈正文有草稿，都算脏。
+  const el = document.activeElement;
+  if (el) {
+    const tag = String(el.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'button' && el.type !== 'submit') return true;
+  }
+  const t = $('momentText');
+  if (t && t.value.trim()) return true;
+  // 2026-12-14（t2#3）：设置区被手动改过但还没保存 —— 轮询不能把用户输入冲掉
+  if (settingsDirty) return true;
+  return false;
+}
+// 给设置区所有字段挂脏标记监听（含 checkbox/select），一次绑定即可
+SETTINGS_FIELD_IDS.forEach((id) => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', () => { settingsDirty = true; });
+  el.addEventListener('change', () => { settingsDirty = true; });
+});
+paintBrand();
+loadAll();
+// 2026-11-26 复查修复（R3 E120/P2）：后台标签页不轮询（省流量、省 CPU），
+// 切回前台立刻补一次，别让用户盯着过期数据。
+let _pollTimer = null;
+function startPolling() {
+  if (_pollTimer) return;
+  _pollTimer = setInterval(() => {
+    if (document.hidden) return;
+    if (!formDirty()) loadAll();
+  }, 15000);
+}
+startPolling();
+document.addEventListener('visibilitychange', () => {
+  // 2026-12-14（t2#3）：回到前台补刷新也要跳过还没保存的表单
+  if (!document.hidden && !formDirty()) loadAll();
+});
+</script>
+<script src="/assets/nav-avatar.js"></script>
+</body>
+</html>

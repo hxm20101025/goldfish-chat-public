@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · 表情包控制台</title>
+<link rel="stylesheet" href="/assets/common.css" />
+<style>
+  :root {
+    --bg: #04121f;
+    --panel: #0a2237;
+    --panel-2: #0d2b45;
+    --panel-3: #092031;
+    --line: #1b4a6b;
+    --line-soft: rgba(120, 210, 255, .12);
+    --text: #e6f4ff;
+    --muted: #a6cbe3;
+    --dim: #8fb0c6;
+    --accent: #45c8ff;
+    --accent-2: #2aa9d8;
+    --danger: #ff6b81;
+    --ok: #4ade80;
+    --warn: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Microsoft YaHei", "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1100px 560px at 15% -10%, #0d3f63 0%, transparent 62%),
+      radial-gradient(900px 600px at 100% 110%, #0b2b56 0%, transparent 65%),
+      linear-gradient(180deg, #041625 0%, #02101d 60%, #010a13 100%) fixed;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 18px 70px; }
+
+  /* ---------- 顶栏 ---------- */
+  header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
+  header.top h1 { font-size: 21px; margin: 0; font-weight: 700; letter-spacing: .4px; }
+  header.top p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    padding: 7px 13px; border-radius: 10px; cursor: pointer; font-size: 13px;
+    font-family: inherit; transition: border-color .15s, background .15s, opacity .15s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: linear-gradient(180deg, #1a8fc4, #11749f); border-color: #2aa9d8; font-weight: 600; }
+  .btn.danger { color: #ffd7dd; border-color: #6b2634; background: #2a1119; }
+  .btn.danger:hover:not(:disabled) { border-color: #a63b4f; }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: .62; cursor: not-allowed; }
+  /* 2026-11-26 第二轮审计修复（R2-02 补充）：同 tts.html —— 主按钮禁用时
+     蓝色渐变压暗后字看不清，改中性深色底。 */
+  .btn.primary:disabled { background: var(--panel-2); border-color: var(--line); opacity: .9; color: var(--muted); }
+  .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+  /* ---------- 卡片 / 面板 ---------- */
+  .panel {
+    background: linear-gradient(180deg, rgba(13,43,69,.9), rgba(8,26,42,.94));
+    border: 1px solid var(--line); border-radius: 16px; padding: 15px 16px; margin-top: 14px;
+  }
+  .panel > h2 {
+    margin: 0 0 3px; font-size: 14.5px; color: var(--accent); font-weight: 600;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .panel > h2 .badge { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); font-weight: 400; }
+  .sub { margin: 0 0 12px; font-size: 12px; color: var(--dim); line-height: 1.6; }
+
+  /* ---------- 概览数字 ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+  .stat {
+    background: var(--panel-3); border: 1px solid var(--line-soft); border-radius: 12px;
+    padding: 11px 13px; min-width: 0;
+  }
+  .stat .k { font-size: 11.5px; color: var(--dim); }
+  .stat .v { font-size: 20px; font-weight: 700; margin-top: 3px; line-height: 1.2; }
+  .stat .v small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+  .stat.warn .v { color: var(--warn); }
+  .stat.bad .v { color: var(--danger); }
+  .stat.ok .v { color: var(--ok); }
+
+  /* ---------- 表单 ---------- */
+  .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .form-row + .form-row { margin-top: 10px; }
+  label.fl { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  label.fl > span { color: var(--muted); }
+  input[type=text], input[type=number], input[type=search], select {
+    background: #071a2b; color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+  }
+  input[type=text]:focus, input[type=number]:focus, input[type=search]:focus, select:focus { outline: none; border-color: var(--accent); }
+  input[type=file] { color: var(--muted); font-size: 12.5px; }
+  .hint { color: var(--dim); font-size: 12px; line-height: 1.65; margin: 8px 0 0; }
+  .status { margin-top: 9px; font-size: 12.5px; min-height: 19px; }
+  .status.ok { color: var(--ok); }
+  .status.warn { color: #f0b429; } /* 2026-11-25 F33：群 id 可疑提示用黄色 */
+  .status.err { color: var(--danger); }
+  .status.info { color: var(--muted); }
+
+  /* 开关 */
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+  .switch input { appearance: none; width: 36px; height: 20px; border-radius: 99px; background: #123048;
+    border: 1px solid var(--line); position: relative; cursor: pointer; transition: background .18s; flex: none; }
+  .switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--muted); transition: transform .18s, background .18s; }
+  .switch input:checked { background: #12506f; border-color: var(--accent-2); }
+  .switch input:checked::after { transform: translateX(16px); background: var(--accent); }
+
+  /* 策略网格 */
+  .policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 16px; margin-top: 6px; }
+  .policy-grid .fl { min-width: 0; }
+  .policy-grid input[type=text], .policy-grid input[type=number] { width: 100%; }
+  .policy-actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-top: 13px; }
+  .policy-actions .spacer { flex: 1; }
+
+  /* 上传区 */
+  .dropzone {
+    border: 1.5px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center;
+    background: rgba(7,26,43,.5); transition: border-color .15s, background .15s; cursor: pointer;
+  }
+  .dropzone:hover, .dropzone.over { border-color: var(--accent); background: rgba(26,143,196,.12); }
+  .dropzone .big { font-size: 13.5px; color: var(--text); }
+  .dropzone .small { font-size: 12px; color: var(--dim); margin-top: 5px; }
+  .queue { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+  .queue .chip {
+    display: flex; align-items: center; gap: 7px; background: var(--panel-3); border: 1px solid var(--line-soft);
+    border-radius: 9px; padding: 5px 9px; font-size: 12px; color: var(--muted); max-width: 100%;
+  }
+  .queue .chip b { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+  .queue .chip button { background: none; border: 0; color: var(--danger); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+
+  /* ---------- 工具条 ---------- */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin: 12px 0; }
+  .toolbar .spacer { flex: 1; }
+  .tagfilter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tagfilter button {
+    font-family: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: 99px; cursor: pointer;
+    background: #0b2740; border: 1px solid var(--line); color: var(--muted);
+  }
+  .tagfilter button.on { background: #12506f; border-color: var(--accent-2); color: #d8f3ff; }
+  .tagfilter button .n { opacity: .65; margin-left: 4px; }
+
+  /* ---------- 网格 ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 11px; margin-top: 13px; }
+  /* 「再显示 N 张」按钮：跨满全部列，居中 */
+  .grid-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 14px 0 4px; }
+  .grid-more .more-btn { padding: 9px 22px; font-size: 13px; }
+  .card {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 13px;
+    overflow: hidden; display: flex; flex-direction: column; position: relative;
+    transition: border-color .15s;
+  }
+  .card:hover { border-color: #2f7ba4; }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(69,200,255,.45) inset; }
+  .card.muted { opacity: .55; }
+  .card .pick {
+    position: absolute; top: 7px; left: 7px; z-index: 2; width: 20px; height: 20px; cursor: pointer;
+    appearance: none; background: rgba(4,18,31,.8); border: 1px solid var(--line); border-radius: 6px;
+  }
+  .card .pick:checked { background: var(--accent); border-color: var(--accent); }
+  .card .pick:checked::after {
+    content: '✓'; position: absolute; inset: 0; color: #04121f; font-size: 13px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  .card .off {
+    position: absolute; top: 7px; right: 7px; z-index: 2; font-size: 10.5px; padding: 2px 7px;
+    border-radius: 99px; background: rgba(42,17,25,.92); border: 1px solid #6b2634; color: #ffd7dd;
+  }
+  .thumb {
+    height: 128px; background: repeating-conic-gradient(#0a2338 0% 25%, #0c2a44 0% 50%) 50% / 18px 18px;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in;
+  }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .meta { padding: 8px 9px 9px; display: flex; flex-direction: column; gap: 6px; }
+  .fname { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta-line { font-size: 10.5px; color: var(--dim); display: flex; gap: 8px; flex-wrap: wrap; }
+  .meta-line.rel { color: #9be7ff; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; min-height: 19px; }
+  .tag {
+    font-size: 10.5px; padding: 1px 7px; border-radius: 99px;
+    background: #103d5a; border: 1px solid #1d5b80; color: #bfe8ff; cursor: pointer;
+  }
+  .tag.muted { background: #2a1119; border-color: #6b2634; color: #ffd7dd; text-decoration: line-through; }
+  .tag.none { background: transparent; border-style: dashed; color: var(--dim); cursor: default; }
+  .row { display: flex; gap: 5px; }
+  .row .btn { flex: 1; padding: 5px 6px; font-size: 11.5px; border-radius: 8px; }
+  .empty { color: var(--muted); text-align: center; padding: 44px 0; font-size: 13px; }
+
+  /* ---------- 批量条 ---------- */
+  .batchbar {
+    position: sticky; bottom: 12px; z-index: 5; margin-top: 14px;
+    display: flex; gap: 9px; align-items: center; flex-wrap: wrap;
+    background: linear-gradient(180deg, rgba(13,43,69,.97), rgba(6,20,34,.99));
+    border: 1px solid var(--accent-2); border-radius: 13px; padding: 10px 13px;
+    box-shadow: 0 12px 32px rgba(0,8,18,.6);
+  }
+  .batchbar .count { font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  .batchbar input[type=text] { min-width: 170px; }
+
+  /* ---------- 图片放大 ---------- */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 50; background: rgba(2,10,18,.9);
+    display: flex; align-items: center; justify-content: center; padding: 30px; cursor: zoom-out;
+  }
+  .lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 12px; border: 1px solid var(--line); background: #071a2b; }
+  .lightbox .cap { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+  code { background: #071a2b; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 11.5px; }
+  .kv { font-size: 12px; color: var(--muted); line-height: 1.9; }
+  .kv b { color: var(--text); font-weight: 600; }
+  .note-list { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--warn); line-height: 1.7; }
+  .note-list li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-head" style="--wbnav-w:100%">
+    <h1>🎭 表情包控制台</h1>
+    <small>素材管理 + 发送管理：什么时候发、发多少、哪些不发，都在这一页。改完立刻生效，不用重启。</small>
+  </div>
+
+  <nav class="wbnav" style="--wbnav-w:100%;margin:0 0 16px">
+    <a class="nav-brand" href="/"><img src="/assets/avatar.jpg" alt="鲸鲸" />对话</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item" href="/profiles">档案 · 记忆</a>
+    <a class="nav-item" href="/accounts">账号</a>
+    <a class="nav-item" href="/persona">调教</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item on" href="/stickers">表情</a>
+    <a class="nav-item" href="/tts">语音</a>
+    <a class="nav-item" href="/friends">好友</a>
+    <a class="nav-item" href="/moments">朋友圈</a>
+    <span class="nav-sep"></span>
+    <a class="nav-item" href="/models">能力中心</a>
+
+    <a class="nav-item" href="/debug">控制台</a>
+    <span class="nav-extra"><button class="btn" id="btnReload" type="button">刷新</button></span>
+  </nav>
+
+  <!-- ============ 1. 概览 + 发送策略 ============ -->
+  <section class="panel">
+    <h2>📮 发送管理 <span class="badge" id="policyBadge">读取中…</span></h2>
+    <p class="sub">
+      她发表情包要过这几道闸：<b>开关</b> → <b>场合</b> → <b>免打扰时段</b> → <b>静音标签</b> → <b>间隔冷却</b> → <b>每小时 / 每天上限</b>。
+      被拦下来的原因会写在这里和 <code>data/whale.log</code>，不会静悄悄不发。
+    </p>
+    <p class="sub">
+      <b>按关系挑图</b>：素材文件名按 <code>信任X_好感Y_对象…_状态…_原名</code> 命名
+      （例如 <code>信任60_好感45_对象朋友,同事_状态闲聊_ds_开心_01.gif</code>）。
+      发送时先过「信任 ≥ X」这道硬门槛，再按这个人的关系（主人 / 前主人 / 朋友 / 对头…）和当前情绪挑图；
+      信任不够的亲密表情一张都不会发，卡片上会标出「信任≥ / 好感 / 对象」。
+    </p>
+
+    <div class="stats" id="stats">
+      <div class="stat"><div class="k">素材总数</div><div class="v" id="stTotal">–</div></div>
+      <div class="stat"><div class="k">情绪标签</div><div class="v" id="stTags">–</div></div>
+      <div class="stat"><div class="k">这一小时已发</div><div class="v" id="stHour">–</div></div>
+      <div class="stat"><div class="k">今天已发</div><div class="v" id="stDay">–</div></div>
+      <div class="stat"><div class="k">自动补表情概率</div><div class="v" id="stChance">–</div></div>
+      <div class="stat"><div class="k">当前状态</div><div class="v" id="stState" style="font-size:14px">–</div></div>
+    </div>
+
+    <div class="policy-grid" style="margin-top:10px">
+      <label class="switch"><input type="checkbox" id="pEnabled" /> 启用发送管理（关掉 = 不限流）</label>
+      <label class="switch"><input type="checkbox" id="pGroup" /> 群聊里也发</label>
+      <label class="switch"><input type="checkbox" id="pGroupIntimate" /> 群里也发「亲密图」（对象全是恋人/伴侣的；默认关）</label>
+      <label class="fl"><span>自动补表情概率（% ，0 = 只在点名时发）</span><input type="number" id="pChance" min="0" max="100" step="1" /></label>
+    </div>
+    <div class="policy-grid" style="margin-top:12px">
+      <label class="fl"><span>两张之间至少隔（秒）</span><input type="number" id="pCooldown" min="0" max="3600" step="1" /></label>
+      <label class="fl"><span>每小时最多几张（0 = 不限）</span><input type="number" id="pPerHour" min="0" max="1000" step="1" /></label>
+      <label class="fl"><span>每天最多几张（0 = 不限）</span><input type="number" id="pPerDay" min="0" max="10000" step="1" /></label>
+    </div>
+    <div class="policy-grid" style="margin-top:12px">
+      <label class="fl" style="grid-column:1/-1">
+        <span>免打扰时段（多个用逗号隔开，24 小时制，跨零点也认，留空 = 全天都能发）</span>
+        <input type="text" id="pQuiet" placeholder="23:30-08:00" />
+      </label>
+      <label class="fl" style="grid-column:1/-1">
+        <span>静音标签（用逗号隔开，这些情绪一张都不发，比如「生气」）</span>
+        <input type="text" id="pMuted" placeholder="生气,嫌弃" />
+      </label>
+    </div>
+
+    <div class="policy-actions">
+      <button class="btn primary" id="btnSavePolicy" type="button">保存发送策略</button>
+      <button class="btn" id="btnResetCounters" type="button">清空发送记录（重置配额）</button>
+      <span class="spacer"></span>
+      <span class="kv" id="policyMeta"></span>
+    </div>
+    <div class="status" id="policyStatus" role="status" aria-live="polite"></div>
+    <ul class="note-list" id="notes" hidden></ul>
+  </section>
+
+  <!-- ============ 2. 按群禁标签 ============ -->
+  <section class="panel">
+    <h2>🚫 按群禁用标签 <span class="badge">标签级别管理</span></h2>
+    <p class="sub">
+      给指定群聊单独禁用标签：被禁标签下的<b>所有</b>表情都不在该群发送（全局没禁也行）。点标签即可批量开关，改完立刻生效。
+    </p>
+    <div class="form-row">
+      <label class="fl" style="min-width:260px;flex:1">
+        <span>目标群聊（下拉选已出现过的群，或直接填群 id）</span>
+        <input type="text" id="gid" list="groupList" placeholder="群 id，例如 123456 或 wxid_xxx" />
+        <datalist id="groupList"></datalist>
+      </label>
+      <button class="btn" id="btnGroupLoad" type="button" style="align-self:flex-end">加载该群禁用</button>
+      <button class="btn danger" id="btnGroupClear" type="button" style="align-self:flex-end">清空该群</button>
+    </div>
+    <p class="hint" id="groupTagHint">选好群后，下面会显示所有标签，点一下就在「该群禁用 / 允许」之间切换。</p>
+    <div class="tagfilter" id="groupTagPicker" style="margin-top:8px"></div>
+    <div class="status" id="groupStatus" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ 3. 上传 ============ -->
+  <section class="panel">
+    <h2>⬆️ 添加表情 <span class="badge" id="modeBadge">普通模式</span></h2>
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="添加表情：点这里选图或拖拽图片">
+      <div class="big">点这里选图，或者把图片直接拖拽进来（可以一次拖好几张）</div>
+      <div class="small">支持 png / gif / jpg / webp，单张 8MB 以内；GIF 会动。</div>
+      <input type="file" id="file" accept=".png,.gif,.jpg,.jpeg,.webp,image/*" multiple hidden />
+    </div>
+    <div class="queue" id="queue"></div>
+    <div class="form-row" style="margin-top:11px">
+      <label class="fl" style="flex:1;min-width:240px"><span>标签（逗号分隔，一张图可以挂多个情绪；留空 = 用文件名）</span>
+        <input type="text" id="tagsInput" placeholder="开心,得意" /></label>
+      <button class="btn primary" id="btnAdd" type="button" style="align-self:flex-end">上传</button>
+      <button class="btn" id="btnCancelReplace" type="button" hidden style="align-self:flex-end">取消替换</button>
+    </div>
+    <p class="hint" id="modeHint">新图会加进表情库；点卡片上的「替换」可以只换图、保留原文件名和标签。</p>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ 3. 素材库 ============ -->
+  <section class="panel">
+    <h2>🖼️ 素材库 <span class="badge" id="libCount">读取中…</span></h2>
+    <p class="sub" style="margin-bottom:8px">
+      文件夹：<code id="dirPath">data/stickers</code>　·　模型用 <code>[[表情:标签]]</code> 点名，同名多张随机挑、连着发不重样。
+    </p>
+
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="搜文件名或标签…" style="min-width:200px" />
+      <select id="sort">
+        <option value="name">按文件名</option>
+        <option value="mtime">按修改时间（新的在前）</option>
+        <option value="size">按文件大小（大的在前）</option>
+        <option value="tags">按标签数（多的在前）</option>
+      </select>
+      <label class="switch"><input type="checkbox" id="onlyUntagged" /> 只看没标签的</label>
+      <span class="spacer"></span>
+      <button class="btn sm" id="btnSelectAll" type="button">全选当前</button>
+      <button class="btn sm" id="btnClearSel" type="button">取消选择</button>
+    </div>
+    <div class="tagfilter" id="tagFilter"></div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>还没有表情，先在上面加一张吧。</div>
+
+    <div class="batchbar" id="batchbar" hidden>
+      <span class="count" id="selCount">已选 0 张</span>
+      <input type="text" id="batchTags" placeholder="要加 / 要删的标签" />
+      <button class="btn sm primary" id="btnBatchAdd" type="button">加标签</button>
+      <button class="btn sm" id="btnBatchRemove" type="button">删标签</button>
+      <button class="btn sm" id="btnBatchSet" type="button">改成这些</button>
+      <button class="btn sm danger" id="btnBatchDelete" type="button">删除</button>
+      <span class="spacer"></span>
+      <button class="btn sm ghost" id="btnBatchClear" type="button">取消</button>
+    </div>
+  </section>
+
+  <!-- ============ 4. 微信收藏 ============ -->
+  <section class="panel">
+    <h2>❤️ 微信「收藏的表情」</h2>
+    <p class="sub">
+      微信没有开放写收藏栏的接口，所以这一步是半自动：把图发到「文件传输助手」→ 在微信里右键那张图 →「添加表情」。
+      加好之后她写 <code>[[表情:收藏]]</code> 就能直接发它。
+    </p>
+    <div class="form-row">
+      <label class="fl" style="flex:1;min-width:260px"><span>要加进收藏的图（填素材库里的文件名，或完整路径）</span>
+        <input type="text" id="favPath" placeholder="例如 开心_01.png" /></label>
+      <button class="btn" id="btnCopyFav" type="button" style="align-self:flex-end">复制命令</button>
+    </div>
+    <p class="hint">复制到命令行里跑：
+      <code id="favCmd">runtime\python\python.exe examples\wechatauto_bridge.py --add-favorite "data\stickers\开心_01.png"</code>
+    </p>
+    <div class="status" id="favStatus" role="status" aria-live="polite"></div>
+  </section>
+</div>
+
+<script>
+const state = {
+  items: [],
+  tags: [],
+  tagCounts: [],
+  config: {},
+  policy: null,
+  replaceName: '',
+  filterTag: '',
+  search: '',
+  sort: 'name',
+  onlyUntagged: false,
+  showAllTags: false,
+  selected: new Set(),
+  // 2026-11-26 审计修复（性能）：首屏只渲染这么多张，滚到底再续，见 renderGrid
+  renderLimit: 120,
+  queue: [],       // 待上传的 File
+  groups: [],      // 已知群聊（按群禁标签用）
+  groupBanned: [], // 当前选中群的禁用标签
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function setStatus(id, text, kind) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function fmtBytes(n) {
+  const v = Number(n) || 0;
+  if (v < 1024) return v + ' B';
+  if (v < 1024 * 1024) return (v / 1024).toFixed(0) + ' KB';
+  return (v / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function fmtTime(ts) {
+  if (!ts) return '还没发过';
+  try { return new Date(ts).toLocaleString('zh-CN', { hour12: false }); } catch { return String(ts); }
+}
+
+async function api(url, options) {
+  const res = await fetch(url, options);
+  let data = {};
+  try { data = await res.json(); } catch { /* 非 JSON 按失败处理 */ }
+  if (!res.ok || !data.ok) throw new Error(data.error || ('请求失败（' + res.status + '）'));
+  return data;
+}
+
+const post = (url, body) => api(url, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body || {}),
+});
+
+/* ================= 读取 / 渲染 ================= */
+
+async function load() {
+  try {
+    const data = await api('/api/stickers/overview');
+    state.items = data.items || [];
+    state.tags = data.tags || [];
+    state.tagCounts = data.tagCounts || [];
+    state.config = data.config || {};
+    state.policy = data.policy || null;
+    renderStats(data.stats || {});
+    renderPolicy(data.policy);
+    renderNotes(data.lastNotes || []);
+    $('dirPath').textContent = data.dir || 'data/stickers';
+    $('libCount').textContent = '共 ' + state.items.length + ' 张 · ' + state.tags.length + ' 个标签';
+    renderTagFilter();
+    renderGrid();
+    loadGroups();
+  } catch (err) {
+    $('libCount').textContent = '读取失败';
+    setStatus('status', err.message, 'err');
+  }
+}
+
+function renderStats(stats) {
+  $('stTotal').textContent = stats.total == null ? '–' : stats.total;
+  $('stTags').textContent = stats.tags == null ? '–' : stats.tags;
+  const p = state.policy || {};
+  const c = p.counts || {};
+  $('stHour').innerHTML = (c.hour == null ? '–' : c.hour) + (p.limits && p.limits.maxPerHour ? '<small>/' + p.limits.maxPerHour + '</small>' : '');
+  $('stDay').innerHTML = (c.day == null ? '–' : c.day) + (p.limits && p.limits.maxPerDay ? '<small>/' + p.limits.maxPerDay + '</small>' : '');
+  const chance = p.chance || {};
+  $('stChance').innerHTML = (chance.percent == null ? '–' : chance.percent + '%') + (chance.odd ? '<small>（填的是 ' + esc(chance.raw) + '）</small>' : '');
+  const badge = $('policyBadge');
+  const stat = $('stState');
+  const stCard = stat.closest('.stat');
+  stCard.className = 'stat';
+  if (!p.policy) {
+    badge.textContent = '未初始化';
+    stat.textContent = '–';
+    return;
+  }
+  const pol = p.policy;
+  if (!pol.enabled) {
+    badge.textContent = '不限流';
+    stat.textContent = '策略已关闭';
+    stCard.classList.add('ok');
+    return;
+  }
+  if (p.blocked) {
+    badge.textContent = '刚被拦下';
+    stat.textContent = p.blocked.reason;
+    stCard.classList.add('warn');
+    return;
+  }
+  if (p.nowInQuiet) {
+    badge.textContent = '免打扰中';
+    stat.textContent = '现在是免打扰时段';
+    stCard.classList.add('warn');
+    return;
+  }
+  const quotaLeft = [];
+  if (pol.maxPerHour > 0) quotaLeft.push('本小时剩 ' + Math.max(0, pol.maxPerHour - (c.hour || 0)));
+  if (pol.maxPerDay > 0) quotaLeft.push('今天剩 ' + Math.max(0, pol.maxPerDay - (c.day || 0)));
+  badge.textContent = '正常';
+  stat.textContent = quotaLeft.length ? quotaLeft.join(' · ') : '不限量';
+  stCard.classList.add('ok');
+}
+
+function renderPolicy(p) {
+  if (!p || !p.policy) return;
+  const pol = p.policy;
+  $('pEnabled').checked = pol.enabled !== false;
+  $('pCooldown').value = pol.cooldownSec;
+  $('pPerHour').value = pol.maxPerHour;
+  $('pPerDay').value = pol.maxPerDay;
+  $('pGroup').checked = pol.groupEnabled !== false;
+  // 「群里也发亲密图」= groupBlockIntimate 的反向显示（勾上=不拦）
+  $('pGroupIntimate').checked = pol.groupBlockIntimate === false;
+  $('pQuiet').value = (pol.quietHours || []).join(',');
+  $('pMuted').value = (pol.mutedTags || []).join(',');
+  const chance = p.chance || {};
+  $('pChance').value = chance.percent == null ? 0 : chance.percent;
+  $('policyMeta').innerHTML = '上次发送：<b>' + esc(fmtTime(p.lastAt)) + '</b>'
+    + (p.lastFile ? '（' + esc(p.lastFile) + '）' : '')
+    + '　·　记录文件：<code>' + esc(p.file || '') + '</code>';
+}
+
+function renderNotes(notes) {
+  const el = $('notes');
+  if (!notes || !notes.length) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = notes.map((n) => '<li>' + esc(n) + '</li>').join('');
+}
+
+function renderTagFilter() {
+  const host = $('tagFilter');
+  host.textContent = '';
+  const all = document.createElement('button');
+  all.textContent = '全部';
+  all.className = state.filterTag === '' ? 'on' : '';
+  all.onclick = () => { state.filterTag = ''; renderTagFilter(); renderGrid(); };
+  host.appendChild(all);
+  // 标签可能有几十个，默认只摆前 22 个，其余收进「更多」
+  const limit = state.showAllTags ? state.tagCounts.length : 22;
+  for (const row of state.tagCounts.slice(0, limit)) {
+    const b = document.createElement('button');
+    b.innerHTML = esc(row.tag) + '<span class="n">' + row.count + '</span>';
+    b.className = state.filterTag === row.tag ? 'on' : '';
+    b.onclick = () => { state.filterTag = state.filterTag === row.tag ? '' : row.tag; renderTagFilter(); renderGrid(); };
+    host.appendChild(b);
+  }
+  // 选中的标签如果被收起来了，也要能看到
+  const hiddenPick = state.filterTag && !state.tagCounts.slice(0, limit).some((r) => r.tag === state.filterTag);
+  if (hiddenPick) {
+    const row = state.tagCounts.find((r) => r.tag === state.filterTag);
+    const b = document.createElement('button');
+    b.innerHTML = esc(row.tag) + '<span class="n">' + row.count + '</span>';
+    b.className = 'on';
+    b.onclick = () => { state.filterTag = ''; renderTagFilter(); renderGrid(); };
+    host.appendChild(b);
+  }
+  if (state.tagCounts.length > 22) {
+    const more = document.createElement('button');
+    more.textContent = state.showAllTags ? '收起标签' : '更多标签（' + (state.tagCounts.length - 22) + '）';
+    more.onclick = () => { state.showAllTags = !state.showAllTags; renderTagFilter(); };
+    host.appendChild(more);
+  }
+}
+
+function visibleItems() {
+  const q = state.search.trim().toLowerCase();
+  const muted = new Set(((state.policy && state.policy.policy && state.policy.policy.mutedTags) || []));
+  // 选了群之后，把该群禁用的标签也标成「已静音」，方便预览这个群到底哪些发不出去
+  for (const t of state.groupBanned) muted.add(t);
+  let list = state.items.filter((it) => {
+    if (state.filterTag && !(it.tags || []).includes(state.filterTag)) return false;
+    if (state.onlyUntagged && (it.tags || []).length) return false;
+    if (q && !((it.name || '').toLowerCase().includes(q) || (it.tags || []).some((t) => String(t).toLowerCase().includes(q)))) return false;
+    return true;
+  });
+  const by = state.sort;
+  list = list.slice().sort((a, b) => {
+    if (by === 'mtime') return (b.mtime || 0) - (a.mtime || 0);
+    if (by === 'size') return (b.size || 0) - (a.size || 0);
+    if (by === 'tags') return (b.tags || []).length - (a.tags || []).length || a.name.localeCompare(b.name, 'zh');
+    return a.name.localeCompare(b.name, 'zh');
+  });
+  return { list, muted };
+}
+
+function renderGrid() {
+  const grid = $('grid');
+  const { list, muted } = visibleItems();
+  grid.textContent = '';
+  $('empty').hidden = list.length > 0;
+  $('empty').textContent = state.items.length
+    ? '没有符合条件的表情，换个搜索词或标签试试。'
+    : '还没有表情，先在上面加一张吧。';
+  // 2026-11-26 审计修复（性能 / 卡顿）：2851 张一次全建 DOM 是 6.3 万个节点
+  // （实测 /stickers 首屏 nodes=63475、布局 4 次），低配机打开就是明显卡顿，
+  // 而且每次筛选/改标签都要全部重建。改成先只渲染前 120 张，
+  // 底部给「再显示 200 张」，滚动到底自动续。功能完全一样，首屏节点降到 1/20。
+  const LIMIT_STEP = 200;
+  const limit = state.renderLimit || 120;
+  const shown = list.slice(0, limit);
+  for (const item of shown) {
+    const card = document.createElement('article');
+    card.className = 'card' + (state.selected.has(item.name) ? ' sel' : '');
+    const isMuted = (item.tags || []).some((t) => muted.has(t));
+    if (isMuted) card.classList.add('muted');
+    const tagHtml = (item.tags || []).map((t) =>
+      '<span class="tag' + (muted.has(t) ? ' muted' : '') + '" data-tag="' + esc(t) + '" title="点一下按这个标签筛选">' + esc(t) + '</span>').join('')
+      || '<span class="tag none">未分类</span>';
+    const dims = item.width && item.height ? item.width + '×' + item.height : '—';
+    const rel = item.meta;
+    const relHtml = rel
+      ? '<div class="meta-line rel" title="' + esc('对象：' + (rel.objects || []).join('、') + '；状态：' + (rel.states || []).join('、') + '；原名：' + (rel.original || '')) + '">'
+        + '<span>信任≥' + rel.trust + '</span><span>好感' + rel.affinity + '</span><span>' + esc((rel.objects || []).slice(0, 2).join('/')) + '</span></div>'
+      : '';
+    card.innerHTML =
+      '<input class="pick" type="checkbox" aria-label="选择这张"' + (state.selected.has(item.name) ? ' checked' : '') + '>'
+      + (isMuted ? '<span class="off" title="这个标签在发送管理里被静音了">已静音</span>' : '')
+      + '<div class="thumb"><img loading="lazy" src="' + esc(item.url) + '&t=' + Math.round(item.mtime || 0) + '" alt="' + esc(item.name) + '"></div>'
+      + '<div class="meta">'
+      +   '<div class="fname" title="' + esc(item.name) + '">' + esc(item.base || item.name) + '</div>'
+      +   '<div class="meta-line"><span>' + esc((item.ext || '').replace('.', '').toUpperCase()) + '</span><span>' + esc(dims) + '</span><span>' + fmtBytes(item.size) + '</span></div>'
+      +   '<div class="tags">' + tagHtml + '</div>'
+      +   relHtml
+      +   '<div class="row">'
+      +     '<button class="btn" data-act="tags" type="button">改标签</button>'
+      +     '<button class="btn" data-act="replace" type="button">替换</button>'
+      +     '<button class="btn danger" data-act="delete" type="button">删除</button>'
+      +   '</div>'
+      + '</div>';
+    card.querySelector('.pick').onchange = (ev) => {
+      if (ev.target.checked) state.selected.add(item.name);
+      else state.selected.delete(item.name);
+      card.classList.toggle('sel', ev.target.checked);
+      renderBatchBar();
+    };
+    card.querySelector('.thumb').onclick = () => openLightbox(item);
+    // 2026-11-26 复查修复（R3 E104/P2）：以前用 DOM 下标 i 去取 item.tags[i] ——
+    // 标签在 DOM 里的顺序/数量只要和数组对不上（未分类占位、静音的标签被过滤、
+    // 模板改动），点「开心」筛出来的就是别的标签。现在标签自己带 data-tag。
+    card.querySelectorAll('.tag:not(.none)').forEach((el) => {
+      el.onclick = () => {
+        const t = el.dataset.tag || '';
+        if (!t) return;
+        state.filterTag = state.filterTag === t ? '' : t;
+        renderTagFilter();
+        renderGrid();
+      };
+    });
+    card.querySelector('[data-act="tags"]').onclick = () => editTags(item);
+    card.querySelector('[data-act="replace"]').onclick = () => startReplace(item);
+    card.querySelector('[data-act="delete"]').onclick = () => removeItem(item);
+    grid.appendChild(card);
+  }
+  // 还有没渲染完的：底部摆一个「再显示 N 张」，点了继续（滚到底也会自动点一次）
+  if (list.length > limit) {
+    const rest = list.length - limit;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn more-btn';
+    more.id = 'gridMore';
+    more.textContent = '再显示 ' + Math.min(LIMIT_STEP, rest) + ' 张（还有 ' + rest + ' 张）';
+    more.onclick = () => {
+      state.renderLimit = limit + LIMIT_STEP;
+      renderGrid();
+    };
+    const holder = document.createElement('div');
+    holder.className = 'grid-more';
+    holder.appendChild(more);
+    grid.appendChild(holder);
+    // 滚到底自动续：只在「更多」按钮露头时才触发，避免一次全加载
+    if (!state._gridObserver) {
+      state._gridObserver = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            const btn = document.getElementById('gridMore');
+            if (btn) btn.click();
+          }
+        }
+      }, { rootMargin: '200px' });
+    }
+    state._gridObserver.disconnect();
+    state._gridObserver.observe(holder);
+  }
+  renderBatchBar();
+}
+
+function renderBatchBar() {
+  const bar = $('batchbar');
+  const n = state.selected.size;
+  bar.hidden = n === 0;
+  $('selCount').textContent = '已选 ' + n + ' 张';
+}
+
+function openLightbox(item) {
+  const box = document.createElement('div');
+  box.className = 'lightbox';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', '查看表情：' + item.name);
+  box.innerHTML = '<img src="' + esc(item.url) + '&t=' + Math.round(item.mtime || 0) + '" alt="' + esc(item.name) + '">'
+    + '<div class="cap">' + esc(item.name) + '　·　' + esc((item.width || '?') + '×' + (item.height || '?')) + '　·　' + fmtBytes(item.size) + '　（点任意处关闭）</div>';
+  // 2026-11-26 复查修复（R3 E144）：以前 ESC 关闭时才解绑 keydown，点背景关的话监听器
+  // 一直累积 —— 开过十次灯箱就挂着十个监听器。现在统一走 close()，一定解绑。
+  let closed = false;
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey);
+    box.remove();
+  };
+  box.onclick = close;
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(box);
+  box.tabIndex = -1;
+  box.focus();
+}
+
+/* ================= 上传 ================= */
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('读文件失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderQueue() {
+  const host = $('queue');
+  host.textContent = '';
+  state.queue.forEach((file, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = '<b title="' + esc(file.name) + '">' + esc(file.name) + '</b><span>' + fmtBytes(file.size) + '</span>';
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '×';
+    x.title = '移除';
+    x.onclick = () => { state.queue.splice(idx, 1); renderQueue(); };
+    chip.appendChild(x);
+    host.appendChild(chip);
+  });
+}
+
+function addFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  if (state.replaceName) {
+    // 替换模式一次只认一张
+    state.queue = [list[0]];
+    $('modeHint').textContent = '替换模式：会用「' + list[0].name + '」覆盖「' + state.replaceName + '」，文件名和原标签保持不变。';
+  } else {
+    state.queue = state.queue.concat(list);
+  }
+  renderQueue();
+  // 没填标签时，用文件名里能认出来的词当默认提示（真正的回退在后端做）
+  if (!state.replaceName && !$('tagsInput').value) {
+    const stems = state.queue.map((f) => f.name.replace(/\.[^.]+$/, '').replace(/[_\-\s.·]+/g, ',').replace(/^\d+$/, ''))
+      .filter((s) => s && !/^\d+$/.test(s));
+    if (stems.length) $('tagsInput').value = [...new Set(stems.flatMap((s) => s.split(',')).filter(Boolean))].slice(0, 6).join(',');
+  }
+}
+
+async function upload() {
+  if (!state.queue.length) {
+    setStatus('status', state.replaceName ? '先选一张要替换进去的图' : '先选一张要添加的图', 'err');
+    return;
+  }
+  const replace = Boolean(state.replaceName);
+  const btn = $('btnAdd');
+  btn.disabled = true;
+  const total = state.queue.length;
+  let okCount = 0;
+  const errors = [];
+  const names = [];
+  for (let i = 0; i < total; i += 1) {
+    const file = state.queue[i];
+    setStatus('status', '正在上传 ' + (i + 1) + '/' + total + '：' + file.name);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      const out = await post('/api/stickers', {
+        name: replace ? state.replaceName : file.name,
+        data: dataUrl,
+        tags: $('tagsInput').value,
+        replace,
+      });
+      okCount += 1;
+      names.push(out.name);
+    } catch (err) {
+      errors.push(file.name + '：' + err.message);
+    }
+    if (replace) break;   // 替换只处理一张
+  }
+  btn.disabled = false;
+  if (okCount) {
+    setStatus('status', (replace ? '已替换「' : '已上传 ') + (replace ? names[0] : okCount + ' 张') + (replace ? '」' : '')
+      + (errors.length ? '，' + errors.length + ' 张失败' : ''), errors.length ? 'err' : 'ok');
+    state.queue = [];
+    renderQueue();
+    $('tagsInput').value = '';
+    if (replace) cancelReplace();
+    await load();
+  } else {
+    setStatus('status', errors.join('；') || '上传失败', 'err');
+  }
+}
+
+function startReplace(item) {
+  state.replaceName = item.name;
+  $('btnAdd').textContent = '替换「' + (item.base || item.name) + '」';
+  $('btnCancelReplace').hidden = false;
+  $('modeBadge').textContent = '替换模式';
+  $('modeHint').textContent = '替换模式：选一张新图，会覆盖「' + item.name + '」，文件名和原标签保持不变（可在上面改标签）。';
+  state.queue = [];
+  renderQueue();
+  $('file').click();
+}
+
+function cancelReplace() {
+  state.replaceName = '';
+  $('btnAdd').textContent = '上传';
+  $('btnCancelReplace').hidden = true;
+  $('modeBadge').textContent = '普通模式';
+  $('modeHint').textContent = '新图会加进表情库；点卡片上的「替换」可以只换图、保留原文件名和标签。';
+  state.queue = [];
+  renderQueue();
+}
+
+async function editTags(item) {
+  const current = (item.tags || []).join(',');
+  const next = window.prompt('这张表情的标签（逗号分隔，留空 = 用文件名）', current);
+  if (next == null) return;
+  try {
+    const out = await post('/api/stickers/tags', { name: item.name, tags: next });
+    applyLibrary(out.library);
+    setStatus('status', '已更新「' + item.name + '」的标签' + ((out.tags || []).length ? '：' + out.tags.join('、') : ''), 'ok');
+  } catch (err) {
+    setStatus('status', err.message, 'err');
+  }
+}
+
+async function removeItem(item) {
+  if (!window.confirm('确定删除这张表情？\n' + item.name + '\n（删了就找不回来了）')) return;
+  try {
+    const out = await post('/api/stickers/delete', { name: item.name });
+    state.selected.delete(item.name);
+    applyLibrary(out.library);
+    setStatus('status', '已删除「' + item.name + '」', 'ok');
+  } catch (err) {
+    setStatus('status', err.message, 'err');
+  }
+}
+
+function applyLibrary(lib) {
+  if (!lib) { load(); return; }
+  state.items = lib.items || [];
+  state.tags = lib.tags || [];
+  // 标签张数重算（overview 才给，这里本地算一份，省一次请求）
+  const counts = new Map();
+  for (const it of state.items) for (const t of it.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
+  state.tagCounts = [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh'));
+  $('libCount').textContent = '共 ' + state.items.length + ' 张 · ' + state.tags.length + ' 个标签';
+  $('stTotal').textContent = state.items.length;
+  $('stTags').textContent = state.tags.length;
+  renderTagFilter();
+  renderGrid();
+}
+
+/* ================= 发送策略 ================= */
+
+async function savePolicy() {
+  const btn = $('btnSavePolicy');
+  btn.disabled = true;
+  setStatus('policyStatus', '正在保存…', 'info');
+  const quiet = $('pQuiet').value.split(/[,，、;；\n]+/).map((s) => s.trim()).filter(Boolean);
+  const muted = $('pMuted').value.split(/[,，、;；\n]+/).map((s) => s.trim()).filter(Boolean);
+  const bad = quiet.filter((s) => !/^\d{1,2}[:：]\d{2}\s*[-~—]\s*\d{1,2}[:：]\d{2}$/.test(s));
+  // 2026-11-25 审计修复（F32）：除了格式，还要数值合理 —— 25:00 这种要拦
+  const badRange = quiet.filter((s) => { const m = s.match(/^(\d{1,2})[:：](\d{2})\s*[-~—]\s*(\d{1,2})[:：](\d{2})$/); if (!m) return false; const [,h1,m1,h2,m2] = m; return Number(h1) > 23 || Number(h2) > 23 || Number(m1) > 59 || Number(m2) > 59 || (Number(h1) === Number(h2) && Number(m1) === Number(m2)); });
+  if (badRange.length) {
+    setStatus('policyStatus', '时段数值不对：' + badRange.join('、') + '（小时 0~23、分钟 0~59，起止不能一样）', 'err');
+    btn.disabled = false;
+    return;
+  }
+  if (bad.length) {
+    setStatus('policyStatus', '时段写法不对：' + bad.join('、') + '（要像 23:30-08:00 这样）', 'err');
+    btn.disabled = false;
+    return;
+  }
+  try {
+    const out = await post('/api/stickers/policy', {
+      policy: {
+        enabled: $('pEnabled').checked,
+        cooldownSec: Number($('pCooldown').value),
+        maxPerHour: Number($('pPerHour').value),
+        maxPerDay: Number($('pPerDay').value),
+        groupEnabled: $('pGroup').checked,
+        // 「群里也发亲密图」是反向开关：勾上 = groupBlockIntimate 关
+        groupBlockIntimate: !$('pGroupIntimate').checked,
+        quietHours: quiet,
+        mutedTags: muted,
+      },
+      // 自动补表情的概率跟着策略一起存（同一个请求 = 原子；以前是第二次请求，
+      // 中途失败会出现「策略存了、概率没存」，页面还显示已保存）
+      chance: Math.max(0, Math.min(100, Number($('pChance').value) || 0)) / 100,
+    });
+    state.policy = out.policy || state.policy;
+    renderPolicy(state.policy);
+    renderStats({ total: state.items.length, tags: state.tags.length });
+    setStatus('policyStatus', '已保存并立刻生效（写回了 config.json）', 'ok');
+    await load();
+  } catch (err) {
+    setStatus('policyStatus', '保存失败：' + err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function resetCounters() {
+  if (!window.confirm('清空发送记录？\n只重置「这一小时 / 今天发了几张」，不动策略和素材。')) return;
+  try {
+    const out = await post('/api/stickers/policy/reset', {});
+    state.policy = out.policy || state.policy;
+    renderPolicy(state.policy);
+    renderStats({ total: state.items.length, tags: state.tags.length });
+    setStatus('policyStatus', '发送记录已清空，配额重新开始算', 'ok');
+  } catch (err) {
+    setStatus('policyStatus', err.message, 'err');
+  }
+}
+
+/* ================= 批量 ================= */
+
+async function batch(action) {
+  const names = [...state.selected];
+  if (!names.length) return;
+  const tags = $('batchTags').value;
+  if (action !== 'delete' && !tags.trim()) {
+    setStatus('status', '批量改标签要先在右边填标签', 'err');
+    return;
+  }
+  if (action === 'delete' && !window.confirm('确定删除选中的 ' + names.length + ' 张表情？\n（删了就找不回来了）')) return;
+  try {
+    const out = await post('/api/stickers/batch', { names, action, tags });
+    const done = (out.done || []).length + (out.removed || []).length;
+    const failed = out.failed || [];
+    state.selected.clear();
+    applyLibrary(out.library);
+    setStatus('status', '批量完成：成功 ' + done + ' 张' + (failed.length ? '，失败 ' + failed.length + ' 张（' + failed.map((f) => f.name).join('、') + '）' : ''), failed.length ? 'err' : 'ok');
+  } catch (err) {
+    setStatus('status', err.message, 'err');
+  }
+}
+
+/* ================= 微信收藏 ================= */
+
+function favCommand() {
+  const raw = ($('favPath').value || '').trim();
+  const target = raw
+    ? (/^[A-Za-z]:[\\/]/.test(raw) ? raw : 'data\\stickers\\' + raw.replace(/^[\\/]+/, ''))
+    : 'data\\stickers\\开心_01.png';
+  return 'runtime\\python\\python.exe examples\\wechatauto_bridge.py --add-favorite "' + target + '"';
+}
+
+function refreshFavCmd() {
+  $('favCmd').textContent = favCommand();
+}
+
+/* ================= 按群禁用标签 ================= */
+
+async function loadGroups() {
+  try {
+    const data = await api('/api/stickers/groups');
+    state.groups = data.groups || [];
+    const dl = $('groupList');
+    dl.textContent = '';
+    for (const g of state.groups) {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.label = g.title ? g.id + '（' + g.title + '）' : g.id;
+      dl.appendChild(opt);
+    }
+  } catch { /* 群列表拉不到不影响其它功能 */ }
+}
+
+function currentGroupId() {
+  return ($('gid').value || '').trim();
+}
+function gidLooksKnown(gid) {
+  // 2026-11-25 审计修复（F33）：群 id 填错没人发现 —— 列表里有就给个提示
+  const list = (state.groups || []);
+  return !list.length || list.some((g) => g.id === gid);
+}
+
+function bannedMap() {
+  const p = state.policy && state.policy.policy;
+  return (p && p.groupMutedTags) || {};
+}
+
+function renderGroupPicker() {
+  const host = $('groupTagPicker');
+  const gid = currentGroupId();
+  host.textContent = '';
+  if (!gid) {
+    $('groupTagHint').textContent = '先填 / 选一个群 id，再点「加载该群禁用」。';
+    return;
+  }
+  const banned = new Set(state.groupBanned);
+  const tags = state.tags.length ? state.tags : (state.tagCounts || []).map((t) => t.tag);
+  if (!tags.length) {
+    $('groupTagHint').textContent = '素材库里还没有标签，先在上传区加几张表情。';
+    return;
+  }
+  $('groupTagHint').textContent = '点击标签切换「该群禁用 / 允许」，当前禁用：' + (state.groupBanned.length ? state.groupBanned.join('、') : '无');
+  for (const t of tags) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t;
+    b.className = banned.has(t) ? 'on' : '';
+    b.title = banned.has(t) ? '该群已禁用「' + t + '」，点一下恢复' : '点一下在该群禁用「' + t + '」';
+    b.style.background = banned.has(t) ? '#5a1f2b' : '';
+    b.style.borderColor = banned.has(t) ? '#a63b4f' : '';
+    b.style.color = banned.has(t) ? '#ffd7dd' : '';
+    b.onclick = () => toggleGroupTag(t);
+    host.appendChild(b);
+  }
+}
+
+async function toggleGroupTag(tag) {
+  const gid = currentGroupId();
+  if (!gid) { setStatus('groupStatus', '先填一个群 id', 'err'); return; }
+  const next = state.groupBanned.includes(tag)
+    ? state.groupBanned.filter((t) => t !== tag)
+    : state.groupBanned.concat(tag);
+  try {
+    const out = await post('/api/stickers/policy/group', { groupId: gid, tags: next });
+    state.groupBanned = (out.groupMutedTags && out.groupMutedTags[gid]) || [];
+    state.policy = out.policy || state.policy;
+    renderPolicy(state.policy);
+    renderGroupPicker();
+    renderGrid();
+    setStatus('groupStatus', '群「' + gid + '」禁用标签已更新', 'ok');
+  } catch (err) {
+    setStatus('groupStatus', err.message, 'err');
+  }
+}
+
+async function loadGroupBanned() {
+  const gid = currentGroupId();
+  if (!gid) { setStatus('groupStatus', '先填一个群 id', 'err'); return; }
+  // 2026-11-25 审计修复（F33）：填的 id 在已见过的群列表里没有 —— 提醒可能是手滑（不拦，也许真是新群）
+  if (!gidLooksKnown(gid)) setStatus('groupStatus', '注意：群 id「' + gid + '」不在最近聊过的群列表里 —— 确认没填错再继续', 'warn');
+  state.groupBanned = (bannedMap()[gid] || []).slice();
+  renderGroupPicker();
+}
+
+async function clearGroup() {
+  const gid = currentGroupId();
+  if (!gid) { setStatus('groupStatus', '先填一个群 id', 'err'); return; }
+  // 2026-11-25 审计修复（F28）：清空群的禁用标签是一键覆盖，先确认
+  if (!confirm('清空群「' + gid + '」的全部禁用标签？' + ((bannedMap()[gid] || []).length ? '（现在有 ' + (bannedMap()[gid] || []).length + ' 个）' : ''))) return;
+  try {
+    const out = await post('/api/stickers/policy/group', { groupId: gid, tags: [] });
+    state.groupBanned = [];
+    state.policy = out.policy || state.policy;
+    renderPolicy(state.policy);
+    renderGroupPicker();
+    renderGrid();
+    setStatus('groupStatus', '已清空群「' + gid + '」的禁用标签', 'ok');
+  } catch (err) {
+    setStatus('groupStatus', err.message, 'err');
+  }
+}
+
+/* ================= 事件绑定 ================= */
+
+$('btnReload').onclick = () => { load(); };
+$('btnSavePolicy').onclick = savePolicy;
+$('btnResetCounters').onclick = resetCounters;
+
+$('dropzone').onclick = () => $('file').click();
+  // 2026-11-25 审计修复（F29）：键盘也能打开选图（Enter / 空格）
+  $('dropzone').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); $('file').click(); } };
+$('file').onchange = (ev) => { addFiles(ev.target.files); ev.target.value = ''; };
+['dragenter', 'dragover'].forEach((ev) => $('dropzone').addEventListener(ev, (e) => {
+  e.preventDefault(); $('dropzone').classList.add('over');
+}));
+['dragleave', 'drop'].forEach((ev) => $('dropzone').addEventListener(ev, (e) => {
+  e.preventDefault(); $('dropzone').classList.remove('over');
+}));
+$('dropzone').addEventListener('drop', (e) => {
+  const files = e.dataTransfer && e.dataTransfer.files;
+  addFiles(files);
+});
+$('btnAdd').onclick = upload;
+$('btnCancelReplace').onclick = () => { cancelReplace(); $('file').value = ''; };
+
+$('search').oninput = (ev) => { state.search = ev.target.value; renderGrid(); };
+$('sort').onchange = (ev) => { state.sort = ev.target.value; renderGrid(); };
+$('onlyUntagged').onchange = (ev) => { state.onlyUntagged = ev.target.checked; renderGrid(); };
+$('btnSelectAll').onclick = () => {
+  for (const it of visibleItems().list) state.selected.add(it.name);
+  renderGrid();
+};
+$('btnClearSel').onclick = () => { state.selected.clear(); renderGrid(); };
+$('btnBatchAdd').onclick = () => batch('addTags');
+$('btnBatchRemove').onclick = () => batch('removeTags');
+$('btnBatchSet').onclick = () => batch('setTags');
+$('btnBatchDelete').onclick = () => batch('delete');
+$('btnBatchClear').onclick = () => { state.selected.clear(); renderGrid(); };
+
+$('gid').onchange = loadGroupBanned;
+$('btnGroupLoad').onclick = loadGroupBanned;
+$('btnGroupClear').onclick = clearGroup;
+
+$('favPath').oninput = refreshFavCmd;
+$('btnCopyFav').onclick = async () => {
+  const cmd = favCommand();
+  try {
+    await navigator.clipboard.writeText(cmd);
+    setStatus('favStatus', '命令已复制，去命令行粘贴运行就行', 'ok');
+  } catch {
+    setStatus('favStatus', '复制失败，手动选中下面那行命令复制吧', 'err');
+  }
+};
+
+refreshFavCmd();
+load();
+</script>
+<script src="/assets/nav-avatar.js"></script>
+</body>
+</html>

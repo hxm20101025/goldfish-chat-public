@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04121f" />
+<title>鲸鲸 · DeepSeek 鲸鱼娘</title>
+<link rel="icon" href="/assets/avatar.jpg" type="image/jpeg" />
+<link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="ocean" aria-hidden="true">
+    <div class="rays"></div>
+    <div class="bubbles" id="bubbles"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="avatar-wrap" id="btnAbout" role="button" tabindex="0" title="看看鲸鲸的名片（双击头像可以拍拍她）" aria-label="打开鲸鲸的名片；双击头像可以拍拍她">
+          <img class="avatar" src="/assets/avatar.jpg" alt="鲸鲸" />
+          <span class="halo" aria-hidden="true"></span>
+        </div>
+        <div class="who">
+          <h1><span id="personaName">鲸鲸</span> <small id="personaSub">DeepSeek 鲸鱼娘</small></h1>
+          <p class="status"><span class="dot" id="dot"></span><span id="statusText">正在浮上来…</span><span id="buildVersion" class="muted"></span></p>
+        </div>
+      </div>
+      <nav class="tools">
+        <button class="icon-btn" id="btnMode" type="button" title="当前是私聊，点一下切到群聊模拟">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><em id="modeLabel">群聊</em>
+        </button>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="icon-btn" id="btnMemory" type="button" title="看看她记得你什么">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><em>记忆</em>
+        </button>
+        <a class="icon-btn" href="/profiles" target="_blank" rel="noopener noreferrer" title="人物档案 · 记忆曲线：好感信任 / 小事怎么忘">
+          <svg viewBox="0 0 24 24"><path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="10" r="2"/><line x1="8" y1="2" x2="8" y2="4"/><line x1="16" y1="2" x2="16" y2="4"/></svg><em>档案</em>
+        </a>
+        <span class="sep" aria-hidden="true"></span>
+        <a class="icon-btn" href="/accounts" target="_blank" rel="noopener noreferrer" title="账号切换：换一个人（聊天 / 记忆 / 档案都换成那个人的）">
+          <svg viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg><em>账号</em>
+        </a>
+        <a class="icon-btn" href="/persona" target="_blank" rel="noopener noreferrer" title="人设调教：性格、语态、上下文、开关">
+          <svg viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg><em>调教</em>
+        </a>
+        <span class="sep" aria-hidden="true"></span>
+        <a class="icon-btn" href="/stickers" target="_blank" rel="noopener noreferrer" title="表情包控制台：发送管理 / 添加 / 替换 / 批量改标签">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg><em>表情</em>
+        </a>
+        <a class="icon-btn" href="/tts" target="_blank" rel="noopener noreferrer" title="语音 / 音色">
+          <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><em>语音</em>
+        </a>
+        <a class="icon-btn" href="/friends" target="_blank" rel="noopener noreferrer" title="好友：主动加人 / 同意好友申请">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg><em>好友</em>
+        </a>
+        <a class="icon-btn" href="/moments" target="_blank" rel="noopener noreferrer" title="朋友圈：她发什么、多久发一条">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3.2M12 17.8V21M3 12h3.2M17.8 12H21"/></svg><em>朋友圈</em>
+        </a>
+        <span class="sep" aria-hidden="true"></span>
+        <a class="icon-btn" href="/models" target="_blank" rel="noopener noreferrer" title="能力中心：聊天 / 画图 / 语音用哪家的模型，Key 一家一把">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><em>能力</em>
+        </a>
+        <span class="sep" aria-hidden="true"></span>
+        <a class="icon-btn" href="/debug" target="_blank" rel="noopener noreferrer" title="控制台：状态概览、全部设置、提示词预览、会话记忆">
+          <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg><em>控制台</em>
+        </a>
+        <button class="icon-btn" id="btnSettings" type="button" title="设置 API Key">
+          <svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><em>设置</em>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 2026-12-07 P0：配置文件损坏（断电后被写成全 0）时的告警横幅。
+         以前这种情况完全看不出来：/api/status 照样 ok:true，只是她不认主人、只会说套话。
+         由 app.js 按 /api/status.degraded 控制显示。 -->
+    <div class="degraded-bar" id="degradedBar" hidden role="alert">
+      <strong>⚠️ 配置文件损坏，已自动恢复</strong>
+      <span id="degradedText">请检查设置：主人名单、模型、Key 可能没带回来。</span>
+      <button class="mini-btn" id="btnDegradedDetail" type="button">看详情</button>
+    </div>
+
+    <div class="group-bar" id="groupBar" hidden>
+      <span class="group-name">🌊 深海鱼塘 <small>4 人在线</small></span>
+      <span class="group-tip">没被 @ 的时候她只看不说</span>
+      <button class="mini-btn" id="btnAutoGroup" type="button">让群友来串门</button>
+    </div>
+
+    <section class="chat" id="chat" aria-live="polite">
+      <div class="chat-anchor" aria-hidden="false">
+        <button class="jump-btn" id="btnJump" type="button" title="回到最新消息" aria-label="回到最新消息" hidden>↓</button>
+      </div>
+
+    <div class="typing" id="typing" hidden>
+      <span class="dots"><span></span><span></span><span></span></span>
+      <em>咕噜咕噜…</em>
+    </div>
+
+    <footer class="composer">
+      <div class="chips" id="chips"></div>
+      <div class="input-row">
+        <select id="senderSel" class="sender" title="以谁的身份说话" hidden>
+          <option value="阿螈">🐟 阿螈</option>
+          <option value="海胆酱">🦔 海胆酱</option>
+          <option value="小丑鱼">🐠 小丑鱼</option>
+          <option value="你自己">🙋 你自己</option>
+        </select>
+        <button class="at-btn" id="btnAt" type="button" title="点名 @鲸鲸" hidden>@</button>
+        <textarea id="input" rows="1" placeholder="跟鲸鲸说点什么…（Enter 发送 / Shift+Enter 换行）"></textarea>
+        <button class="send" id="send" type="button" title="发送" aria-label="发送">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8 Z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      <p class="hint" id="hint">演示模式：还没填 API Key，用的是内置台词。点右上角「设置」接入真正的 DeepSeek。</p>
+    </footer>
+    </section>
+  </main>
+
+  <!-- 设置 -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h2 id="settingsTitle">⚙️ 深海控制台</h2>
+        <button class="close" data-close="settingsModal" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <fieldset class="group-field">
+        <legend>1 · 模型与 Key</legend>
+
+      <div class="field">
+        <label for="provider">模型服务</label>
+        <select id="provider"></select>
+        <p class="field-help" id="providerHint">正在读取服务列表…</p>
+      </div>
+
+      <div class="field">
+        <label for="apiKey">API Key <span class="val" id="keyState"></span></label>
+        <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" />
+        <p class="field-help" id="keyHelp">只在本地使用，保存在 data/settings.json。</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="baseUrl">接口地址</label>
+          <input id="baseUrl" type="text" spellcheck="false" placeholder="https://…" />
+        </div>
+        <div class="field">
+          <label for="model">模型名</label>
+          <input id="model" type="text" list="modelList" spellcheck="false" placeholder="deepseek-chat" />
+          <datalist id="modelList"></datalist>
+        </div>
+      </div>
+
+      <div class="test-row">
+        <button class="mini-btn" id="btnTest" type="button">测试连接</button>
+        <span class="test-result" id="testResult"></span>
+      </div>
+
+      <div class="field">
+        <label for="visionApiKey">图片识别 · 看图 API Key <span class="val" id="visionState"></span></label>
+        <input id="visionApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="智谱 open.bigmodel.cn 的 Key（GLM-4V-Flash 免费额度够用）" />
+        <p class="field-help" id="visionHelp">收到图片时用来看图。留空 = 沿用主模型里存过的智谱 Key；DeepSeek 的 Key 不能看图。</p>
+      </div>
+
+      <div class="test-row">
+        <button class="mini-btn" id="btnVisionTest" type="button">测试看图</button>
+        <span class="test-result" id="visionResult"></span>
+      </div>
+      </fieldset>
+
+      <fieldset class="group-field">
+        <legend>2 · 聊天怎么聊</legend>
+
+      <div class="field">
+        <label for="userName">怎么称呼你</label>
+        <input id="userName" type="text" maxlength="12" placeholder="例如：小海" />
+      </div>
+
+      <div class="field">
+        <label for="temperature">俏皮程度 <span class="val" id="tempVal">1.15</span></label>
+        <input id="temperature" type="range" min="0.3" max="2" step="0.05" value="1.15" />
+        <p class="field-help">越高越活泼跳脱，越低越稳。鲸鲸建议 1.1 ~ 1.2。<strong>超过 1.2 会被自动压回 1.2</strong>——实测 1.4 时 DeepSeek 有九成回复是乱码（句子还在但字全是随机拼的）。想要更活泼请改人设提示词，别靠这个。</p>
+      </div>
+
+      <div class="switch-row">
+        <label class="switch">
+          <input type="checkbox" id="mockMode" />
+          <span class="slider"></span>
+          <span class="switch-label">演示模式（不调用模型，用内置台词）</span>
+        </label>
+      </div>
+
+      <p class="sub-title">群聊规则</p>
+      <label class="check"><input type="checkbox" id="requireAt" /> 只有 @ 她 / 叫她名字时才回复</label>
+      <label class="check"><input type="checkbox" id="freeChat" /> 允许偶尔主动接话</label>
+      <div class="field slim">
+        <label for="freeChance">主动接话概率 <span class="val" id="chanceVal">6%</span></label>
+        <input id="freeChance" type="range" min="0" max="100" step="1" value="6" />
+        <p class="field-help">建议 5~10%；调到 80% 就等于群里几乎每条消息都接话。</p>
+      </div>
+      <div class="field slim">
+        <label for="importantChance">重要回复概率 <span class="val" id="importantVal">90%</span></label>
+        <input id="importantChance" type="range" min="0" max="100" step="5" value="90" />
+      </div>
+      <p class="field-help">有人问正经问题（问句、求助、约时间）时按「重要回复概率」决定接不接；闲聊才看「主动接话概率」。</p>
+      <p class="field-help">这四项会写进 config.json，重启也还在（以前只改内存，重启就回退）。</p>
+      </fieldset>
+
+      <fieldset class="group-field">
+        <legend>3 · 接入其它平台（可选）</legend>
+        <div class="webhooks">
+        <p class="field-help">把下面地址配置到你的微信 / 抖音中转服务里（详见项目里的 docs 目录）。</p>
+        <div class="copy-row"><code id="whWechat">/webhook/wechat</code><button class="mini-btn" data-copy="whWechat" type="button">复制</button></div>
+        <div class="copy-row"><code id="whDouyin">/webhook/douyin</code><button class="mini-btn" data-copy="whDouyin" type="button">复制</button></div>
+        <p class="field-help">复制出来的是相对路径。要配给外部中转服务时，用「http://你的公网地址 + 上面这段」。</p>
+        <p class="field-help" id="gatewayState">正在检查网关配置…</p>
+        </div>
+      </fieldset>
+
+      <div class="modal-foot">
+        <button class="ghost" data-close="settingsModal" type="button">取消</button>
+        <button class="primary" id="saveSettings" type="button">保存并唤醒鲸鲸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 记忆 -->
+  <div class="modal" id="memoryModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
+      <div class="modal-head">
+        <h2 id="memoryTitle">🧠 鲸鲸的小本本</h2>
+        <button class="close" data-close="memoryModal" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="field-help">你说「记住：xxx」她就会记在这里；说「忘掉 xxx」就会删掉。</p>
+      <div class="memory-list" id="memoryList"><p class="empty">正在翻小本本…</p></div>
+      <div class="modal-foot">
+        <button class="ghost danger" id="clearMemory" type="button">清空这个聊天的记忆</button>
+        <button class="ghost danger" id="clearMemoryConfirm" type="button" hidden>⚠️ 再点一次确认清空</button>
+        <button class="primary" data-close="memoryModal" type="button">好的</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 名片 -->
+  <div class="modal" id="aboutModal" hidden>
+    <div class="modal-card about-card" role="dialog" aria-modal="true" aria-label="鲸鲸的名片">
+      <button class="close about-close" data-close="aboutModal" type="button" aria-label="关闭">×</button>
+      <img class="about-art" id="aboutArt" src="/assets/jingjing.jpg" alt="鲸鲸的立绘" />
+      <div class="about-body">
+        <h2><span id="aboutName">鲸鲸</span> <small id="aboutSmall">DeepSeek 鲸鱼娘</small></h2>
+        <p id="aboutIntro">一个住在海边的普通女生：蓝紫色渐变长卷发、蕾丝女仆头饰和鲸鳍耳朵，藏青色的星空女仆裙，背后一条鲸尾。</p>
+        <p class="about-tip" id="aboutTip">在「设置」里填上 DeepSeek API Key，就能和她真的聊起来啦。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
